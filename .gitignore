@@ -1,0 +1,4 @@
+work/
+patched/
+__pycache__/
+*.dll

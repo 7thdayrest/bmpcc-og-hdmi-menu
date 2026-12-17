@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BMPCC OG HDMI Menu: see the Pocket's menu on HDMI</title>
+<meta name="description" content="Unofficial firmware mod for the original Blackmagic Pocket Cinema Camera (2013): press MENU and the menu shows on your HDMI monitor, large and sharp. Reversible. Full install, undo and recovery guide.">
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --surface: #ffffff;
+    --ink: #1c1b19;
+    --muted: #5d5b56;
+    --line: #e2dfd8;
+    --accent: #b4410f;        /* only for things you click */
+    --accent-ink: #ffffff;
+    --warn-bg: #fff4e0;
+    --warn-line: #e8b55c;
+    --code-bg: #f0eee9;
+    --r-sm: 10px;
+    --r-lg: 16px;
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
+    --shadow: 0 8px 30px rgb(0 0 0 / .06);
+    --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 var(--s5); }
+
+  header.top { border-bottom: 1px solid var(--line); background: var(--surface); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding-block: var(--s4); }
+  .brand { font-weight: 700; letter-spacing: -.01em; }
+  .brand small { font-weight: 400; color: var(--muted); margin-left: var(--s2); }
+  header.top a.gh { color: var(--ink); font-size: 15px; }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: var(--s7); align-items: center; padding-block: var(--s8) var(--s7); }
+  .eyebrow { color: var(--muted); font-size: 15px; margin: 0 0 var(--s3); }
+  h1 { font-size: clamp(32px, 5vw, 50px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 var(--s4); }
+  .lead { font-size: 19px; color: var(--muted); margin: 0 0 var(--s5); max-width: 34em; }
+  .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4) var(--s5); }
+  .btn {
+    display: inline-block; background: var(--accent); color: var(--accent-ink); text-decoration: none;
+    font-weight: 600; padding: 14px 22px; border-radius: var(--r-sm); box-shadow: var(--shadow);
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: translateY(1px); }
+  .meta { font-size: 14px; color: var(--muted); margin-top: var(--s3); }
+  .figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s5); box-shadow: var(--shadow); }
+  .figure svg { width: 100%; height: auto; display: block; }
+  .figure p { font-size: 14px; color: var(--muted); margin: var(--s3) 0 0; }
+
+  .warn {
+    background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: var(--r-lg);
+    padding: var(--s5); margin-bottom: var(--s7);
+  }
+  .warn strong:first-child { display: block; font-size: 18px; margin-bottom: var(--s2); }
+  .warn p { margin: 0; }
+
+  .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--s7); padding-bottom: var(--s8); }
+  nav.toc { position: sticky; top: var(--s5); align-self: start; font-size: 15px; }
+  nav.toc p { font-weight: 600; margin: 0 0 var(--s2); }
+  nav.toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s1); }
+  nav.toc a { color: var(--muted); text-decoration: none; display: block; padding: 2px 0; }
+  nav.toc a:hover { color: var(--ink); }
+
+  main { min-width: 0; }
+  main section { margin-bottom: var(--s7); scroll-margin-top: var(--s5); }
+  h2 { font-size: 28px; letter-spacing: -.01em; line-height: 1.2; margin: 0 0 var(--s4); }
+  h3 { font-size: 19px; margin: var(--s5) 0 var(--s2); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s5) var(--s6); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+  .grid2 .card h3 { margin-top: 0; }
+  ul, ol { padding-left: 1.3em; }
+  li { margin-bottom: var(--s2); }
+  li::marker { color: var(--muted); }
+  ol.steps { counter-reset: step; list-style: none; padding: 0; }
+  ol.steps > li { counter-increment: step; position: relative; padding: var(--s4) var(--s5) var(--s4) 64px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); margin-bottom: var(--s3); }
+  ol.steps > li::before {
+    content: counter(step); position: absolute; left: var(--s5); top: var(--s4);
+    width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--surface);
+    font-size: 14px; font-weight: 700; display: grid; place-items: center;
+  }
+  ol.steps > li > strong:first-child { display: block; }
+  .why { color: var(--muted); font-size: 15px; margin: var(--s2) 0 0; }
+  code { font-family: var(--mono); font-size: .88em; background: var(--code-bg); padding: 1px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+  .code { position: relative; margin: var(--s3) 0 0; }
+  .code pre { margin: 0; background: #1f1e1c; color: #f1efe9; border-radius: var(--r-sm); padding: var(--s4); padding-right: 84px; overflow-x: auto; font: 14px/1.55 var(--mono); }
+  .code pre code { background: none; padding: 0; color: inherit; font-size: inherit; border-radius: 0; overflow-wrap: normal; }
+  .code button {
+    position: absolute; top: var(--s2); right: var(--s2); font: 600 13px system-ui, sans-serif;
+    background: #3a3936; color: #f1efe9; border: 0; border-radius: 8px; padding: 6px 10px; cursor: pointer;
+  }
+  .code button:hover { background: #4a4945; }
+  .code button.done { background: #2f6b3a; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+  th, td { text-align: left; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { font-weight: 600; background: #faf9f6; }
+  td code { word-break: break-all; }
+  .ok { color: #2f6b3a; font-weight: 600; }
+  details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--s3) var(--s4); margin-bottom: var(--s2); }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin: var(--s2) 0 0; }
+  footer { border-top: 1px solid var(--line); padding-block: var(--s6); font-size: 14px; color: var(--muted); }
+  footer p { max-width: 60em; }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: minmax(0, 1fr); padding-block: var(--s7); gap: var(--s6); }
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    nav.toc { position: static; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s4) var(--s5); }
+    .grid2 { grid-template-columns: minmax(0, 1fr); }
+    ol.steps > li { padding-left: 56px; padding-right: var(--s4); }
+    ol.steps > li::before { left: var(--s4); }
+    .card { padding: var(--s5); }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">BMPCC OG HDMI Menu <small>v1.0</small></div>
+    <a class="gh" href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu">Source on GitHub</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">For the original Blackmagic Pocket Cinema Camera (2013)</p>
+      <h1>See your Pocket's menu on your HDMI monitor.</h1>
+      <p class="lead">An unofficial firmware mod. Press MENU and the full menu fills your HDMI screen, large and sharp. Close it and HDMI is back to normal. You can go back to stock firmware at any time.</p>
+      <div class="cta-row">
+        <a class="btn" href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/archive/refs/heads/main.zip">Download (ZIP, about 3 MB)</a>
+        <a href="#risks">Read the risks first</a>
+      </div>
+      <p class="meta">Firmware 2.1 based &middot; Windows &middot; Blackmagic Camera Setup 10.2 &middot; Free and non-commercial</p>
+    </div>
+    <figure class="figure" aria-labelledby="figcap">
+      <svg viewBox="0 0 480 255" role="img" aria-label="Diagram: the camera screen's 800 by 480 menu is shown on the HDMI monitor at twice the size, 1600 by 960, centred on black.">
+        <rect x="6" y="70" width="128" height="96" rx="10" fill="#2b2a27"/>
+        <rect x="14" y="78" width="112" height="67" rx="3" fill="#43413d"/>
+        <rect x="20" y="84" width="22" height="55" rx="2" fill="#5b5953"/>
+        <rect x="48" y="86" width="70" height="7" rx="2" fill="#d8d4cb"/>
+        <rect x="48" y="99" width="56" height="7" rx="2" fill="#d8d4cb"/>
+        <rect x="48" y="112" width="64" height="7" rx="2" fill="#e08a52"/>
+        <rect x="48" y="125" width="44" height="7" rx="2" fill="#d8d4cb"/>
+        <text x="70" y="186" text-anchor="middle" font-size="12" fill="#5d5b56" font-family="system-ui, sans-serif">Camera screen</text>
+        <text x="70" y="201" text-anchor="middle" font-size="11" fill="#5d5b56" font-family="system-ui, sans-serif">800 &#215; 480</text>
+        <path d="M146 118 H186" stroke="#1c1b19" stroke-width="2.5" fill="none"/>
+        <path d="M182 111 L192 118 L182 125 Z" fill="#1c1b19"/>
+        <text x="168" y="106" text-anchor="middle" font-size="11" fill="#5d5b56" font-family="system-ui, sans-serif">2&#215;</text>
+        <rect x="200" y="30" width="274" height="166" rx="8" fill="#2b2a27"/>
+        <rect x="206" y="36" width="262" height="147" fill="#000"/>
+        <rect x="226" y="44" width="222" height="131" fill="#43413d"/>
+        <rect x="236" y="54" width="44" height="111" rx="3" fill="#5b5953"/>
+        <rect x="290" y="58" width="140" height="13" rx="3" fill="#d8d4cb"/>
+        <rect x="290" y="82" width="112" height="13" rx="3" fill="#d8d4cb"/>
+        <rect x="290" y="106" width="128" height="13" rx="3" fill="#e08a52"/>
+        <rect x="290" y="130" width="88" height="13" rx="3" fill="#d8d4cb"/>
+        <rect x="318" y="196" width="38" height="10" fill="#2b2a27"/>
+        <rect x="300" y="206" width="74" height="5" rx="2" fill="#2b2a27"/>
+        <text x="337" y="230" text-anchor="middle" font-size="12" fill="#5d5b56" font-family="system-ui, sans-serif">HDMI monitor 1920 &#215; 1080</text>
+        <text x="337" y="245" text-anchor="middle" font-size="11" fill="#5d5b56" font-family="system-ui, sans-serif">menu 1600 &#215; 960 on black</text>
+      </svg>
+      <p id="figcap">While a menu is open, HDMI shows the menu at twice the camera screen's size. Diagram, not a photo.</p>
+    </figure>
+  </section>
+
+  <div class="warn" role="note">
+    <strong>Unofficial. Use at your own risk.</strong>
+    <p>Not made, supported or approved by Blackmagic Design. Flashing any firmware can leave a camera unusable. Read <a href="#risks">Risks and disclaimer</a> before you start, and keep the <a href="#undo">undo steps</a> handy.</p>
+  </div>
+
+  <div class="layout">
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ol>
+        <li><a href="#what">What it does</a></li>
+        <li><a href="#unchanged">What does not change</a></li>
+        <li><a href="#risks">Risks and disclaimer</a></li>
+        <li><a href="#before">Before you start</a></li>
+        <li><a href="#install">Install</a></li>
+        <li><a href="#check">Check it worked</a></li>
+        <li><a href="#undo">Go back to stock</a></li>
+        <li><a href="#recover">If the camera does not start</a></li>
+        <li><a href="#hashes">File hashes</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#credits">Credits and licence</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="what">
+        <h2>What it does</h2>
+        <p>On stock firmware the Pocket's menu only shows on the camera's own screen. HDMI shows the picture and the status overlay, never the menu. With this mod:</p>
+        <ul>
+          <li><strong>Change settings while looking at an external monitor or EVF.</strong> Useful when the camera's screen is covered by a cage or rig, faces the wrong way on a gimbal or crane, or is hard to see in sunlight.</li>
+          <li><strong>Large and sharp.</strong> The menu is drawn at 2&times; (1600 &times; 960 pixels) in the middle of the 1920 &times; 1080 HDMI picture, on black. Readable on small field monitors.</li>
+          <li><strong>Every MENU screen.</strong> The MENU home screen, all four settings tabs (Camera, Audio, Recorder, Display), Format prompts, the on-screen keyboard and the metadata (slate) screen.</li>
+          <li><strong>No delay.</strong> HDMI updates at the same moment as the camera's screen.</li>
+          <li><strong>Reversible.</strong> Flash the stock firmware back with Blackmagic Camera Setup. <a href="#undo">Steps below.</a></li>
+        </ul>
+      </section>
+
+      <section id="unchanged">
+        <h2>What does not change</h2>
+        <div class="grid2">
+          <div class="card">
+            <h3>Stays exactly stock</h3>
+            <ul>
+              <li>Recording, codecs, frame rates, audio, live view and playback.</li>
+              <li>The HDMI status overlay, whenever the menu is closed.</li>
+              <li>The FPGA image and the boot code. Only the camera application changes (797 bytes).</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Limits</h3>
+            <ul>
+              <li><strong>While a menu is open, HDMI shows the menu instead of the picture.</strong> An external recorder would record the menu. Close the menu before recording externally.</li>
+              <li>Based on Blackmagic firmware 2.1 (the version in Camera Setup 10.2).</li>
+              <li><strong>No SD card fix included.</strong> Flashing this replaces any firmware on the camera, including the community SD card fix.</li>
+              <li>Windows only.</li>
+            </ul>
+          </div>
+        </div>
+        <p><strong>Test status (v1.0):</strong> tested on one camera (the author's BMPCC OG), Windows 11, Camera Setup 10.2. Menu shows on HDMI, large, with no visible pixelation. Longer testing is ongoing.</p>
+      </section>
+
+      <section id="risks">
+        <h2>Risks and disclaimer</h2>
+        <ul>
+          <li><strong>Unofficial.</strong> Not made, supported or approved by Blackmagic Design, and not affiliated with them. Blackmagic support will not help with a modified camera.</li>
+          <li><strong>Any firmware flash can go wrong.</strong> The camera could stop working and need recovery or repair.</li>
+          <li><strong>No warranty.</strong> Provided as is. You use it at your own risk. The authors are not responsible for any damage, lost footage or costs.</li>
+          <li><strong>Power loss or a pulled cable during flashing</strong> has not been tested. Use mains power and a direct cable.</li>
+          <li><strong>Original Pocket only</strong> (USB product id bd73). Never use it on the Micro Cinema Camera, Pocket 4K/6K or any other camera.</li>
+          <li><strong>Modified updater file.</strong> Camera Setup's <code>LegacyCameraPlugin.dll</code> has to be patched (6 bytes) so it offers the update. The patched file loses Blackmagic's digital signature. You make it yourself with the included script; it is never shared here.</li>
+          <li><strong>Tested on one camera.</strong> Other units may behave differently.</li>
+        </ul>
+        <h3>What has been proven on the test camera</h3>
+        <ul>
+          <li>The USB update route in this guide was used 7 times during development.</li>
+          <li>Two early test builds left the camera unable to start. Both times it was put back on stock firmware over USB with the <a href="#recover">recovery steps</a>, with no damage. This works because the USB update is handled by a separate USB chip in the camera, not by the firmware being replaced.</li>
+        </ul>
+      </section>
+
+      <section id="before">
+        <h2>Before you start</h2>
+        <p>You need:</p>
+        <ol>
+          <li><strong>An original Blackmagic Pocket Cinema Camera (2013).</strong> Micro Four Thirds mount, micro-HDMI out, no SDI. Not the Pocket 4K/6K, not the Micro Cinema Camera.</li>
+          <li><strong>A Windows PC with Blackmagic Camera Setup 10.2</strong> (Windows lists it as "Blackmagic Camera Utility 10.2"). Download it from Blackmagic's support page. The patch script refuses any other version.</li>
+          <li><strong>Python 3</strong> from <a href="https://www.python.org/downloads/">python.org</a>. In the installer, tick <strong>"Add python.exe to PATH"</strong>.</li>
+          <li><strong>The files.</strong> <a href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/archive/refs/heads/main.zip">Download the ZIP</a> and unzip it, for example to your Desktop.</li>
+          <li><strong>A USB cable, the camera's mains power adapter</strong> and a charged battery.</li>
+          <li><strong>About 30 minutes.</strong> The flash itself takes about 15.</li>
+        </ol>
+        <p>Two folders are used below:</p>
+        <ul>
+          <li><strong>Camera Setup folder:</strong> <code>C:\Program Files (x86)\Blackmagic Design\Blackmagic Camera Setup\AdminUtility\PlugIns\Cameras\</code></li>
+          <li><strong>Resources folder:</strong> the <code>Resources</code> folder inside it.</li>
+        </ul>
+      </section>
+
+      <section id="install">
+        <h2>Install</h2>
+        <ol class="steps">
+          <li><strong>Close Blackmagic Camera Setup.</strong> Make sure it is not running.</li>
+          <li>
+            <strong>Check the firmware file.</strong> Open PowerShell in the unzipped <code>firmware</code> folder and run:
+            <div class="code"><pre><code>Get-FileHash .\bd73_21_HDMIMENU.bin</code></pre><button type="button">Copy</button></div>
+            <p>The hash must be <code>4D09EE4B677AEEC810E2FE95955ECE68642F0E24BD093B3F2EB4F4C74446E85C</code>. If it is different, stop and download again.</p>
+          </li>
+          <li>
+            <strong>Back up the two stock files.</strong> Make a folder <code>Documents\BMPCC stock backup</code> and copy into it:
+            <ul>
+              <li><code>LegacyCameraPlugin.dll</code> from the Camera Setup folder</li>
+              <li><code>data-bd73.bin</code> from the Resources folder</li>
+            </ul>
+            Keep this backup. It is your way back.
+          </li>
+          <li>
+            <strong>Make the patched updater.</strong> Open Command Prompt in the unzipped folder (the one with <code>tools</code> in it) and run:
+            <div class="code"><pre><code>mkdir patched
+python tools\patch_updater.py "C:\Program Files (x86)\Blackmagic Design\Blackmagic Camera Setup\AdminUtility\PlugIns\Cameras\LegacyCameraPlugin.dll" patched\LegacyCameraPlugin.dll</code></pre><button type="button">Copy</button></div>
+            <p>It must print <code>sha256 c6f1248d307da139...</code>. If it says "Refusing", your Camera Setup is not version 10.2: stop here.</p>
+            <p class="why"><strong>Why:</strong> the mod keeps the stock version number, so normal Camera Setup thinks the camera is up to date and never shows the update button. The patch only skips that check. Side effect: Camera Setup says "Update Failed" at the end of every flash, even when it worked.</p>
+          </li>
+          <li><strong>Put the patched updater in place.</strong> Copy <code>patched\LegacyCameraPlugin.dll</code> into the Camera Setup folder and choose <strong>Replace</strong>. Windows asks for administrator permission: allow it.</li>
+          <li><strong>Put the mod firmware in place.</strong> Rename <code>bd73_21_HDMIMENU.bin</code> to <code>data-bd73.bin</code>, copy it into the Resources folder and choose <strong>Replace</strong>.</li>
+          <li><strong>Prepare the camera.</strong> Charged battery in, <strong>mains adapter plugged in</strong>, <strong>SD card out</strong>. Connect the USB cable straight to a USB port on the PC (on a desktop, a port on the back; no hub). Turn the camera on.</li>
+          <li><strong>Flash.</strong> Open Camera Setup, select the Pocket and click <strong>Update Now</strong>. Don't touch the camera, the cable or the PC until it finishes. It takes about 15 minutes; the bar goes to 100%.</li>
+          <li><strong>"Update Failed! Please check your connections" right after 100% is expected.</strong> It comes from the patched updater (step 4), not from the camera. Close Camera Setup. If the camera does not restart by itself, switch it off and on.</li>
+          <li><strong>Optional: put the stock updater back.</strong> This makes Camera Setup work normally again. Copy both files from your backup into their folders (DLL to the Camera Setup folder, <code>data-bd73.bin</code> to Resources). Keep the <code>patched</code> folder: you need it to go back to stock later.</li>
+        </ol>
+      </section>
+
+      <section id="check">
+        <h2>Check it worked</h2>
+        <ol>
+          <li>Connect an HDMI monitor.</li>
+          <li>Press <strong>MENU</strong>. The menu fills the HDMI screen, large, on black.</li>
+          <li>Move around the menu. HDMI follows each change at once.</li>
+          <li>Close the menu. HDMI shows the normal picture and overlay again.</li>
+        </ol>
+        <p>If MENU still shows only on the camera's screen, the flash did not take: check the hashes and flash again.</p>
+      </section>
+
+      <section id="undo">
+        <h2>Go back to stock</h2>
+        <p>This removes the mod and puts Blackmagic's stock firmware 2.1 back.</p>
+        <ol class="steps">
+          <li><strong>Close Camera Setup.</strong></li>
+          <li>
+            <strong>Patched updater in place.</strong> Copy <code>patched\LegacyCameraPlugin.dll</code> into the Camera Setup folder (Replace).
+            <p class="why"><strong>Why:</strong> the camera reports the stock version number, so the normal updater would say "up to date" and not offer the update. Lost the <code>patched</code> folder? Repeat install step 4.</p>
+          </li>
+          <li><strong>Stock firmware in place.</strong> Copy <code>data-bd73.bin</code> from your backup into the Resources folder (Replace). Its hash must be <code>652F9DA909706CACE1CA24B4EB14B7CE4504C2CABCE5999EBC54FFC6DC7F162C</code>. No backup? Reinstall Camera Setup 10.2, which puts the stock file back, then do step 2 again.</li>
+          <li><strong>Flash</strong> exactly as in install steps 7 to 9: mains power, SD card out, direct USB, Update Now, about 15 minutes. "Update Failed" at the end is expected.</li>
+          <li><strong>Check:</strong> press MENU. The menu shows only on the camera's screen again. The camera is on stock 2.1.</li>
+          <li><strong>Put the stock updater back:</strong> copy <code>LegacyCameraPlugin.dll</code> from your backup into the Camera Setup folder (Replace), or reinstall Camera Setup 10.2.</li>
+        </ol>
+      </section>
+
+      <section id="recover">
+        <h2>If the camera does not start</h2>
+        <p>If the camera's screen stays dark after a flash:</p>
+        <ol class="steps">
+          <li><strong>Keep calm.</strong> The USB update route does not depend on the firmware that failed.</li>
+          <li><strong>Close Camera Setup.</strong> Put <strong>both stock files</strong> back from your backup, or reinstall Camera Setup 10.2.</li>
+          <li><strong>Mains power, direct USB cable,</strong> camera switched on.</li>
+          <li><strong>Open Camera Setup.</strong> It offers the update even when the camera's screen is dark. Click <strong>Update Now</strong>.</li>
+          <li><strong>When it finishes,</strong> the camera starts on stock firmware 2.1.</li>
+        </ol>
+        <p>This was done twice on the test camera, both times successfully. If it does not work for you, contact a camera repair service.</p>
+      </section>
+
+      <section id="hashes">
+        <h2>File hashes (SHA-256)</h2>
+        <table>
+          <thead><tr><th>File</th><th>Hash</th></tr></thead>
+          <tbody>
+            <tr><td><code>bd73_21_HDMIMENU.bin</code> (this mod)</td><td><code>4d09ee4b677aeec810e2fe95955ece68642f0e24bd093b3f2eb4f4c74446e85c</code></td></tr>
+            <tr><td><code>data-bd73.bin</code> stock 2.1 (Camera Setup 10.2)</td><td><code>652f9da909706cace1ca24b4eb14b7ce4504c2cabce5999ebc54ffc6dc7f162c</code></td></tr>
+            <tr><td><code>LegacyCameraPlugin.dll</code> stock (Camera Setup 10.2)</td><td><code>73a3ea555395bc1cccee983a0dc0d964edfa4da4c50c32c2e58b992094ad69c8</code></td></tr>
+            <tr><td><code>LegacyCameraPlugin.dll</code> patched by the script</td><td><code>c6f1248d307da13952a944e742c8a507ae9431b9bb4672fa7984e6694503ebfe</code></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="faq">
+        <h2>FAQ</h2>
+        <details><summary>Does it work on a Mac?</summary><p>No. The updater patch is for the Windows version of Camera Setup.</p></details>
+        <details><summary>Does it work on the Pocket 4K or 6K, or the Micro Cinema Camera?</summary><p>No. Never flash it to any camera other than the original Pocket.</p></details>
+        <details><summary>Does it change image quality or recording?</summary><p>No. Only the menu drawing on HDMI changes.</p></details>
+        <details><summary>Is the SD card fix included?</summary><p>No. This build is stock 2.1 plus the HDMI menu only.</p></details>
+        <details><summary>Why does Camera Setup say "Update Failed"?</summary><p>The patched updater skips the version check so it can offer the update. The same check runs again after the flash and reports a failure. Check the result on the camera instead (see <a href="#check">Check it worked</a>).</p></details>
+        <details><summary>Can I build the firmware file myself?</summary><p>Yes. The scripts rebuild it byte-for-byte from your own stock copy. See <a href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/blob/main/TECHNICAL.md#rebuild-the-firmware-yourself">TECHNICAL.md</a>.</p></details>
+      </section>
+
+      <section id="how">
+        <h2>How it works</h2>
+        <ul>
+          <li>The update file <code>data-bd73.bin</code> holds two parts: the FPGA image (with the boot code) and the camera application. This mod changes only the application, 797 bytes in total. The FPGA image is identical to stock.</li>
+          <li>The application's file layout (headers, sizes, sections) stays byte-for-byte the same as stock. The new code lives in three small routines that the stock firmware never calls.</li>
+          <li>Three function pointers are redirected: the camera-screen "present" step (twice) and the HDMI display draw. While a MENU screen is open, each new camera-screen picture is converted to HDMI colours, drawn at 2&times; on black and shown on HDMI at once. When the menu closes, the stock HDMI state is restored.</li>
+        </ul>
+        <p>Addresses, checks and rebuild steps: <a href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/blob/main/TECHNICAL.md">TECHNICAL.md</a>.</p>
+      </section>
+
+      <section id="credits">
+        <h2>Credits and licence</h2>
+        <ul>
+          <li>The community SD card fix project, <a href="https://github.com/Kranski/bmpcc-og-community-firmware">Kranski/bmpcc-og-community-firmware</a>, helped confirm the update file layout.</li>
+          <li>Reverse engineering done with <a href="https://ghidra-sre.org/">Ghidra</a>.</li>
+        </ul>
+        <p><strong>Licence.</strong> Scripts and documentation: <a href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/blob/main/LICENSE">MIT</a>. The firmware file is Blackmagic Design's work with a small modification. The MIT licence does not cover it, and no ownership of it is claimed. It is shared free and non-commercially; nobody may sell it.</p>
+      </section>
+    </main>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>Unofficial community project. Not affiliated with, made, supported or approved by Blackmagic Design. "Blackmagic Design" and "Pocket Cinema Camera" are trademarks of Blackmagic Design Pty. Ltd., used here only to say which camera this is for. No warranty: use at your own risk.</p>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.code button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var text = b.parentElement.querySelector('code').innerText;
+      navigator.clipboard.writeText(text).then(function () {
+        b.textContent = 'Copied'; b.classList.add('done');
+        setTimeout(function () { b.textContent = 'Copy'; b.classList.remove('done'); }, 1600);
+      }, function () { b.textContent = 'Select and copy'; });
+    });
+  });
+</script>
+</body>
+</html>

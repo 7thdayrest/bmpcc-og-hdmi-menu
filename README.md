@@ -1,0 +1,227 @@
+# BMPCC OG HDMI Menu
+
+**See the original Blackmagic Pocket Cinema Camera's menu on your HDMI monitor.**
+
+This is an unofficial firmware mod for the **original Blackmagic Pocket Cinema Camera (2013, "BMPCC OG")**.
+Press MENU and the full menu appears on HDMI, large and sharp. Close the menu and HDMI goes back to exactly what
+it showed before. You can go back to stock firmware at any time.
+
+Web page with the same guide: **https://7thdayrest.github.io/bmpcc-og-hdmi-menu/**
+
+> [!WARNING]
+> Unofficial. Not made, supported or approved by Blackmagic Design. Flashing firmware can leave a camera
+> unusable. Read [Risks](#risks-and-disclaimer) before you start. You use this at your own risk.
+
+---
+
+## Contents
+- [What it does](#what-it-does)
+- [What does not change](#what-does-not-change)
+- [Risks and disclaimer](#risks-and-disclaimer)
+- [Before you start](#before-you-start)
+- [Install](#install)
+- [Check it worked](#check-it-worked)
+- [Go back to stock](#go-back-to-stock)
+- [If the camera does not start](#if-the-camera-does-not-start)
+- [File hashes](#file-hashes)
+- [FAQ](#faq)
+- [How it works](#how-it-works)
+- [Credits and licence](#credits-and-licence)
+
+## What it does
+On stock firmware, the Pocket's menu only shows on the camera's own screen. HDMI shows the picture and the
+status overlay, never the menu. With this mod:
+
+- **Change settings while looking at an external monitor or EVF.** Useful when the camera's screen is
+  covered by a cage or rig, faces the wrong way on a gimbal or crane, or is hard to see in sunlight.
+- **Large and sharp.** The menu is drawn at 2x (1600 x 960 pixels) in the middle of the 1920 x 1080 HDMI picture,
+  on black. Readable on small field monitors.
+- **Every MENU screen.** The MENU home screen, all four settings tabs (Camera, Audio, Recorder, Display),
+  Format prompts, the on-screen keyboard and the metadata (slate) screen.
+- **No delay.** HDMI updates at the same moment as the camera's screen.
+- **Reversible.** Flash the stock firmware back with Blackmagic Camera Setup. Steps below.
+
+## What does not change
+- Recording, codecs, frame rates, audio, live view and playback: all stock.
+- The stock HDMI status overlay works as before whenever the menu is closed.
+- The FPGA image and the boot code are not touched. Only the camera application changes (797 bytes).
+
+**Limits**
+- **While a menu is open, HDMI shows the menu instead of the camera picture.** An external recorder would
+  record the menu. Close the menu before recording on an external recorder.
+- Based on Blackmagic's firmware **2.1** for the Pocket (the version in Camera Setup 10.2).
+- **Does not include the community SD card fix.** Flashing this replaces whatever firmware is on the camera,
+  including the SD card fix if you had it.
+- Windows only (the updater patch is for the Windows version of Camera Setup).
+
+**Test status (v1.0):** tested on one camera (the author's BMPCC OG), Windows 11, Camera Setup 10.2.
+Menu shows on HDMI, large, with no visible pixelation. Longer testing is ongoing.
+
+## Risks and disclaimer
+- **Unofficial.** Not made, supported or approved by Blackmagic Design. Not affiliated with Blackmagic Design.
+  Blackmagic support will not help with a modified camera.
+- **Any firmware flash can go wrong.** The camera could stop working and need recovery or repair.
+- **No warranty.** This is provided as is. You use it at your own risk. The authors are not responsible for
+  any damage, lost footage or costs.
+- **Power loss or a pulled cable during flashing** has not been tested. Use mains power and a direct cable.
+- **Original Pocket only** (USB product id bd73). Never use it on the Micro Cinema Camera, Pocket 4K/6K or any
+  other camera.
+- **Modified updater file.** Camera Setup's `LegacyCameraPlugin.dll` has to be patched (6 bytes) so it offers
+  the update. The patched file loses Blackmagic's digital signature. You make the patched file yourself with
+  the script in this repo; it is never shared here.
+- **Tested on one camera.** Other units may behave differently.
+
+What has been proven on the test camera:
+- The USB update route in this guide was used 7 times on the test camera during development.
+- Two early test builds left the camera unable to start. Both times it was put back on stock firmware over
+  USB with the steps in [If the camera does not start](#if-the-camera-does-not-start), with no damage. This works because the USB update is handled by a separate USB chip in the
+  camera, not by the firmware being replaced.
+
+## Before you start
+You need:
+1. **An original Blackmagic Pocket Cinema Camera (2013).** Micro Four Thirds mount, micro-HDMI out, no SDI.
+   Not the Pocket 4K/6K, not the Micro Cinema Camera.
+2. **A Windows PC** with **Blackmagic Camera Setup 10.2** installed (shown in Windows as
+   "Blackmagic Camera Utility 10.2"). Download it from Blackmagic's support page. The patch script refuses
+   any other version.
+3. **Python 3** from [python.org](https://www.python.org/downloads/). In the installer, tick
+   **"Add python.exe to PATH"**.
+4. **The files from this repo.** Click **Code > Download ZIP** and unzip it, for example to your Desktop.
+5. **A USB cable**, the **camera's mains power adapter** and a charged battery.
+6. **About 30 minutes.** The flash itself takes about 15 minutes.
+
+Two places are used below:
+- **Camera Setup folder:**
+  `C:\Program Files (x86)\Blackmagic Design\Blackmagic Camera Setup\AdminUtility\PlugIns\Cameras\`
+- **Resources folder:** the `Resources` folder inside it.
+
+## Install
+1. **Close Blackmagic Camera Setup** completely.
+
+2. **Check the firmware file.** Open PowerShell in the unzipped `firmware` folder and run:
+   ```powershell
+   Get-FileHash .\bd73_21_HDMIMENU.bin
+   ```
+   The hash must be `4D09EE4B677AEEC810E2FE95955ECE68642F0E24BD093B3F2EB4F4C74446E85C`.
+   If it is different, stop and download again.
+
+3. **Back up the two stock files.** Make a folder `Documents\BMPCC stock backup` and copy these into it:
+   - `LegacyCameraPlugin.dll` from the Camera Setup folder
+   - `data-bd73.bin` from the Resources folder
+
+   Keep this backup. It is your way back.
+
+4. **Make the patched updater.** Open Command Prompt in the unzipped folder (the one with `tools` in it) and run:
+   ```bat
+   mkdir patched
+   python tools\patch_updater.py "C:\Program Files (x86)\Blackmagic Design\Blackmagic Camera Setup\AdminUtility\PlugIns\Cameras\LegacyCameraPlugin.dll" patched\LegacyCameraPlugin.dll
+   ```
+   It must print `sha256 c6f1248d307da139...`. If it says "Refusing", your Camera Setup is not version 10.2:
+   stop here.
+
+   *Why:* the mod keeps the stock version number, so normal Camera Setup thinks the camera is up to date and
+   never shows the update button. The patch only skips that check. Side effect: Camera Setup says
+   "Update Failed" at the end of every flash, even when the flash worked.
+
+5. **Put the patched updater in place.** Copy `patched\LegacyCameraPlugin.dll` into the Camera Setup folder
+   and choose **Replace**. Windows asks for administrator permission: allow it.
+
+6. **Put the mod firmware in place.** Rename `bd73_21_HDMIMENU.bin` to `data-bd73.bin`, copy it into the
+   Resources folder and choose **Replace**.
+
+7. **Prepare the camera.** Charged battery in, **mains adapter plugged in**, **SD card out**. Connect the USB
+   cable straight to a USB port on the PC (on a desktop, a port on the back; no hub). Turn the camera on.
+
+8. **Flash.** Open Camera Setup, select the Pocket and click **Update Now**. Do not touch the camera, the cable
+   or the PC until it finishes. It takes about 15 minutes; the bar goes to 100%.
+
+9. **"Update Failed! Please check your connections" right after 100% is expected.** It comes from the patched
+   updater (step 4), not from the camera. Close Camera Setup. If the camera does not restart by itself,
+   switch it off and on.
+
+10. **Optional: put the stock updater back.** This makes Camera Setup work normally again. Copy both files from your
+    backup into their folders (DLL to the Camera Setup folder, `data-bd73.bin` to Resources). Keep the
+    `patched` folder: you need it to go back to stock later.
+
+## Check it worked
+1. Connect an HDMI monitor.
+2. Press **MENU**. The menu fills the HDMI screen (large, on black).
+3. Move around the menu. HDMI follows each change at once.
+4. Close the menu. HDMI shows the normal picture and overlay again.
+
+If MENU still shows only on the camera's screen, the flash did not take: check the hashes and flash again.
+
+## Go back to stock
+This removes the mod and puts Blackmagic's stock firmware 2.1 back.
+
+1. **Close Camera Setup.**
+2. **Patched updater in place.** Copy `patched\LegacyCameraPlugin.dll` into the Camera Setup folder (Replace).
+   *Why:* the camera reports the stock version number, so the normal updater would say "up to date" and not
+   offer the update. If you lost the `patched` folder, repeat install step 4.
+3. **Stock firmware in place.** Copy `data-bd73.bin` from your backup into the Resources folder (Replace).
+   Its hash must be `652F9DA909706CACE1CA24B4EB14B7CE4504C2CABCE5999EBC54FFC6DC7F162C`.
+   No backup? Reinstall Camera Setup 10.2, which puts the stock file back, then do step 2 again.
+4. **Flash** exactly as in install steps 7 to 9 (mains power, SD card out, direct USB, Update Now, about
+   15 minutes, "Update Failed" at the end is expected).
+5. **Check:** press MENU. The menu shows only on the camera's screen again. The camera is on stock 2.1.
+6. **Put the stock updater back:** copy `LegacyCameraPlugin.dll` from your backup into the Camera Setup folder
+   (Replace), or reinstall Camera Setup 10.2.
+
+## If the camera does not start
+If the camera's screen stays dark after a flash:
+1. Keep calm. The USB update route does not depend on the firmware that failed.
+2. Close Camera Setup. Put **both stock files** back from your backup (or reinstall Camera Setup 10.2).
+3. Mains power, direct USB cable, camera switched on.
+4. Open Camera Setup. It offers the update even when the camera's screen is dark. Click **Update Now**.
+5. When it finishes, the camera starts on stock firmware 2.1.
+
+This was done twice on the test camera, both times successfully. If it does not work for you, contact a
+camera repair service.
+
+## File hashes
+SHA-256:
+
+| File | Hash |
+|---|---|
+| `bd73_21_HDMIMENU.bin` (this mod) | `4d09ee4b677aeec810e2fe95955ece68642f0e24bd093b3f2eb4f4c74446e85c` |
+| `data-bd73.bin` stock 2.1 (Camera Setup 10.2) | `652f9da909706cace1ca24b4eb14b7ce4504c2cabce5999ebc54ffc6dc7f162c` |
+| `LegacyCameraPlugin.dll` stock (Camera Setup 10.2) | `73a3ea555395bc1cccee983a0dc0d964edfa4da4c50c32c2e58b992094ad69c8` |
+| `LegacyCameraPlugin.dll` patched by `patch_updater.py` | `c6f1248d307da13952a944e742c8a507ae9431b9bb4672fa7984e6694503ebfe` |
+
+## FAQ
+**Does it work on a Mac?** No. The updater patch is for the Windows version of Camera Setup.
+
+**Does it work on the Pocket 4K or 6K, or the Micro Cinema Camera?** No. Never flash it to any camera other
+than the original Pocket.
+
+**Does it change image quality or recording?** No. Only the menu drawing on HDMI changes.
+
+**Is the SD card fix included?** No. This build is stock 2.1 plus the HDMI menu only.
+
+**Why does Camera Setup say "Update Failed"?** The patched updater skips the version check so it can offer
+the update. The same check runs again after the flash and reports a failure. Check the result on the camera
+instead (see [Check it worked](#check-it-worked)).
+
+**Can I build the firmware myself instead of downloading it?** Yes. See [How it works](#how-it-works).
+
+## How it works
+- The update file `data-bd73.bin` holds two parts: the FPGA image (with the boot code) and the camera
+  application. This mod changes only the application, 797 bytes in total. The FPGA image is identical to stock.
+- The application's file layout (headers, sizes, sections) stays byte-for-byte the same as stock. The new
+  code lives in three small routines that the stock firmware never calls.
+- Three function pointers are redirected: the camera-screen "present" step (twice) and the HDMI display draw.
+  While a MENU screen is open, each new camera-screen picture is converted to HDMI colours, drawn at 2x on
+  black and shown on HDMI at once. When the menu closes, the stock HDMI state is restored.
+
+Technical details and how to rebuild the file from your own stock copy: [TECHNICAL.md](TECHNICAL.md).
+
+## Credits and licence
+- The community SD card fix project, [Kranski/bmpcc-og-community-firmware](https://github.com/Kranski/bmpcc-og-community-firmware),
+  helped confirm the update file layout.
+- Reverse engineering done with [Ghidra](https://ghidra-sre.org/).
+
+**Licence.** Scripts and documentation: [MIT](LICENSE). The firmware file in `firmware/` is Blackmagic
+Design's work with a small modification. The MIT licence does not cover it, and no ownership of it is
+claimed. It is shared free and non-commercially; nobody may sell it. "Blackmagic Design" and
+"Pocket Cinema Camera" are trademarks of Blackmagic Design Pty. Ltd., used here only to say which camera
+this is for.

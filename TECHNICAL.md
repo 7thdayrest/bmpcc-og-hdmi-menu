@@ -1,0 +1,107 @@
+# Technical details
+
+For people who want to check or rebuild the mod. The user guide is in [README.md](README.md).
+
+## Camera
+- Original Blackmagic Pocket Cinema Camera (2013), USB product id **0xbd73**, update file `data-bd73.bin`.
+- Micro-HDMI is its only video output. The firmware calls HDMI "SDI" (`SDIController`, `SDIDisplay`,
+  `SDI*Widget`) because the Pocket application is built from the original Cinema Camera's code base, which
+  has SDI. Every "SDI" below means the Pocket's HDMI output.
+- The Micro Cinema Camera uses a different file (`data-bda4.bin`) and is not supported.
+- The released file contains the model string "Blackmagic Pocket Cinema Camera" and no "Micro Cinema Camera".
+
+## Update file layout
+`data-bd73.bin` from Camera Setup 10.2 (stock firmware 2.1), all big-endian:
+- `0x00`, 32 bytes: SHA-256(key20 || file[32:]). key20 is 20 bytes inside `LegacyCameraPlugin.dll` at
+  VA `0x1800f1798`. The updater checks this hash.
+- Then one section per part, each a 48-byte header plus a zlib stream:
+  - `+0x00` u16 magic `0xBDBD`, `+0x02` u16 version 1
+  - `+0x04` u32 (0 for section 0, `e02ad2ca` for section 1 = application build id)
+  - `+0x08` u32 total length including header, `+0x0C` u16 header size `0x30`, `+0x0E` u8 flags (1 = zlib)
+  - `+0x10` u32 uncompressed size
+  - `+0x14` u32 section checksum: algorithm unknown, but the updater never checks it and never sends it to
+    the camera. The camera only receives the decompressed section bytes.
+- Section 0 (10,976,364 bytes): Xilinx FPGA bitstream with the boot code. **Unchanged by this mod.**
+- Section 1 (1,946,912 bytes): 12-byte prefix + MicroBlaze ELF32 big-endian (the camera application).
+- Python zlib level 9, memLevel 8 reproduces Blackmagic's compressed streams byte-for-byte.
+  `tools/repack.py selftest` rebuilds the stock file exactly.
+
+## The patch (v3, `tools/fullscreen_patch.py`)
+Layout-preserving: ELF header, program headers, section headers, file size and the section prefix are
+identical to stock. 797 bytes differ, all inside three routines that nothing in the firmware calls, plus three
+vtable words.
+
+| Piece | Address | Size used | Stock content (never called) | New content |
+|---|---|---|---|---|
+| draw | `0x487d1318` | 296 of 296 B | FAT32 FSInfo sector builder | state flags, `sync` |
+| copy | `0x4879f190` | 524 of 564 B | static table pack / unpack pair | palette conversion, LCD present hook |
+| sdi  | `0x487a6a9c` | 84 of 176 B | 4:2:2 grey-fill routine | HDMI display draw hook |
+
+Vtable words redirected:
+| Address | Stock target | New target |
+|---|---|---|
+| `0x4887d774` | `0x48807ef0` LCD present | `entry` |
+| `0x4887d7a4` | `0x48807ee8` present thunk | `entry_iface` |
+| `0x4887f1c8` | `0x48828370` SDIDisplay draw | `sdi_draw` |
+
+Each piece was checked to be one whole function with no references from outside (Ghidra, plus a raw scan of
+every branch and immediate in `.text`).
+
+Behaviour:
+- "Menu open" = the UI controller's current camera-screen display index is in {0 Keyboard, 4 Dashboard
+  (MENU home), 5 Camera, 6 Audio, 7 Recorder, 8 Display, 9/10 Erase disk, 11 Metadata}, mask `0xff1`.
+  Index 1 (live view and playback) stays stock.
+- On open: HDMI overlay channel 3 is switched on, the camera-screen palette is converted to HDMI format,
+  both HDMI buffers are filled with palette index 1 (opaque black).
+- Each camera-screen present while open: stock present, then flip the HDMI buffer, copy the 800 x 480 frame at
+  2x to (160, 60) = 1600 x 960, and present HDMI. Channel 3 is turned back on if the settings controller
+  switched it off (it re-applies the user's overlay setting).
+- On close: HDMI buffers cleared, stock HDMI palette back, all HDMI widget caches invalidated, the stock draw
+  forced to re-apply its channel state. HDMI looks exactly as before.
+
+PC checks done before the first flash of this build:
+1. Byte diff against stock: every changed byte inside the three pieces or the three vtable words.
+2. Section 0 identical to stock; section 1 round-trips through unpack/pack; model string present.
+3. Ghidra p-code emulation of the patched code (menu open, stays open, close, overlay off, keyboard, erase,
+   channel unusable): pass, stack balanced, callee-saved registers preserved.
+4. Two rebuilds byte-identical.
+
+## Updater patch (`tools/patch_updater.py`)
+Camera Setup decides "up to date" for the Pocket when the camera reports byte `0x1d` and build word
+`0xe02ad2ca` (function at VA `0x180009060` in `LegacyCameraPlugin.dll`, CameraFX2USBDevice vtable `+0x48`).
+The mod keeps that build word, so the stock updater never offers it. The patch replaces the first 6 bytes of
+that function with `xor eax,eax; ret; nop; nop; nop` so it always offers the update.
+
+- Only accepts the stock Camera Setup 10.2 DLL (sha256 `73a3ea55...ad69c8`), output sha256 `c6f1248d...3ebfe`.
+- The same check runs after the flash, which is why Camera Setup always says "Update Failed" at the end.
+- The flash itself goes through the camera's FX2 USB chip straight to the SPI flash, independent of the
+  camera application. That is why a camera whose application does not start can still be reflashed.
+
+## Rebuild the firmware yourself
+Needs Python 3 and Camera Setup 10.2 installed. From the repo folder:
+```bat
+mkdir work
+copy "C:\Program Files (x86)\Blackmagic Design\Blackmagic Camera Setup\AdminUtility\PlugIns\Cameras\Resources\data-bd73.bin" work\stock-data-bd73.bin
+python tools\repack.py unpack work\stock-data-bd73.bin work
+python tools\fullscreen_patch.py
+python tools\repack.py pack work\stock-data-bd73.bin work\data-bd73-hdmimenu.bin 1=work\s1_full.bin
+certutil -hashfile work\data-bd73-hdmimenu.bin SHA256
+```
+Copy the **stock** `data-bd73.bin` (hash `652f9da9...`), not one you already replaced. The result must be
+`4d09ee4b677aeec810e2fe95955ece68642f0e24bd093b3f2eb4f4c74446e85c`, the same as `firmware/bd73_21_HDMIMENU.bin`.
+`repack.py` reads key20 from `work\LegacyCameraPlugin.dll` if present, otherwise from the installed DLL.
+
+Files:
+- `tools/fullscreen_patch.py`: builds the v3 patch (`work/s1_full.bin`, `work/app_full.elf`, listing `work/full.lst`).
+- `tools/menu_patch.py`: shared constants and helpers; its own build is the first design (did not boot, do not flash).
+- `tools/mbasm.py`: small MicroBlaze assembler (`python tools/mbasm.py --selftest`).
+- `tools/repack.py`: unpack / pack / check the update file.
+- `tools/patch_updater.py`: makes the patched updater DLL.
+
+## History
+1. First build put the code in a new area after the data and changed the ELF layout. It wrote fully but the
+   camera did not start. Recovered to stock over USB twice.
+2. Rebuilt in place (layout identical to stock). A test build with the code present but never called booted.
+3. Full in-place build booted; the menu reached HDMI but late and only for the settings tabs.
+4. v3 (this release): menu home screen included, HDMI presented directly from the camera-screen hook, full
+   screen 2x. Works on the test camera.
