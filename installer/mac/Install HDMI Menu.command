@@ -29,18 +29,18 @@ LOG="$DATA/installer.log"
 LAST="$DATA/last-flash.txt"   # "install|revert YYYY-MM-DD", same format as the Windows installer
 
 STOCK_PLUG="a56a7adbe670bec8e17feb0c70c677678eafa48912ad6b2160f446dfad78217a"   # Camera Setup 10.2 (Mac)
-PATCHED_PLUG="394aca8cb6709a5227b9c95468f787eb24770d59a5fb717f2960d05c6d5b4269" # patch v2, before ad-hoc signing
+PATCHED_PLUG="cb57aab3b6fcea55ef05be0326b5743056d22e6d1773b875d7b94685eb4c0ef9" # patch v3, before ad-hoc signing
 STOCK_BIN="652f9da909706cace1ca24b4eb14b7ce4504c2cabce5999ebc54ffc6dc7f162c"    # Pocket firmware 2.1
 MOD_BIN="4d09ee4b677aeec810e2fe95955ece68642f0e24bd093b3f2eb4f4c74446e85c"      # HDMI menu v1.0
-# Updater patch v2, both slices (fat-file offsets; see TECHNICAL.md "Mac updater patch"):
+# Updater patch v3, both slices (fat-file offsets; see TECHNICAL.md "Mac updater patch"):
 # 1. VisibleUSBCamera::firmwareUpdateAvailable answers "update available" -> Update is offered.
-# 2. CameraFirmwareUpdate::onDeviceReady (after the flash) asks the camera's own firmwareIsCurrent():
-#    current -> success; not current or no camera -> "Update Failed".
+# 2. CameraFirmwareUpdate::onDeviceReady (after the flash): the jump to "Update Failed" is removed, so the end of a
+#    flash takes Camera Setup's own success path. Real USB/write errors still show "Update Failed" (flash path).
 PATCHES="
 0x1c78c  b001
-0x13b42  488b7b20488b7f104885ff7417488b07ff505084c0740d488b7b20e8ee9500006a02eb026a035e488b7b184883c4085b5de908790000cccccccccccccccc
+0x13b53  9090
 0x3a5a00 20008052
-0x39cb30 601240f9000840f9a00000b4080040f9082940f900013fd68000003761008052050000141f2003d5
+0x39cb40 06000014
 "
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -265,7 +265,7 @@ dialog "A copy of Camera Setup opens next, with $target ready to flash.
 
 1. Select the Pocket and click Update Now.
 2. Do not touch the camera, cable or Mac. It takes about 15 minutes.
-3. At the end Camera Setup should say the update finished. 'Update Failed' means the camera did not come back with the new firmware: switch the camera off and on, and if it still does not start, run this installer again and choose 'Revert camera to stock firmware 2.1'.
+3. At the end Camera Setup should say the update finished. 'Update Failed' means the firmware was not completely written: switch the camera off and on and run this installer again; if the camera does not start, run this installer again and choose 'Revert camera to stock firmware 2.1'.
 4. Quit Camera Setup (Cmd+Q). Camera Setup is then put back to normal (macOS asks for your password once more).
 5. If the camera does not restart, switch it off and on."
 

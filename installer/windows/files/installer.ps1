@@ -29,17 +29,24 @@ $Version = '1.1'
 # ---------------------------------------------------------------- constants
 $H = @{
     stockDll  = '73a3ea555395bc1cccee983a0dc0d964edfa4da4c50c32c2e58b992094ad69c8'  # Camera Setup 10.2
-    patchDll  = '3f981c3bb1dc7de53faf566f33e3cfce7bd64a3e943b4a1ed0dde61a98231216'  # updater patch v2
+    patchDll  = 'e565dc88f42b33e34467176f9c3761d92a0ea6a85656a544a38847a108542be5'  # updater patch v3
+    patchDll2 = '3f981c3bb1dc7de53faf566f33e3cfce7bd64a3e943b4a1ed0dde61a98231216'  # updater patch v2 (older)
     patchDll1 = 'c6f1248d307da13952a944e742c8a507ae9431b9bb4672fa7984e6694503ebfe'  # updater patch v1 (older)
     stockBin  = '652f9da909706cace1ca24b4eb14b7ce4504c2cabce5999ebc54ffc6dc7f162c'  # Pocket firmware 2.1
     modBin    = '4d09ee4b677aeec810e2fe95955ece68642f0e24bd093b3f2eb4f4c74446e85c'  # HDMI menu v1.0
 }
 function ConvertFrom-Hex([string]$s) { , [byte[]]($s -split '(..)' -ne '' | ForEach-Object { [Convert]::ToByte($_, 16) }) }
-# Updater patch v2 (same as tools/patch_updater.py). Entries: file offset, stock bytes, patched bytes.
+# Updater patch v3 (same as tools/patch_updater.py). Entries: file offset, stock bytes, patched bytes.
 # 1. VisibleUSBCamera::firmwareUpdateAvailable answers "update available" -> Update is offered.
-# 2. CameraFirmwareUpdate::onDeviceReady (after the flash) asks the camera's own firmwareIsCurrent():
-#    current -> success; not current or no camera -> "Update Failed".
+# 2. CameraFirmwareUpdate::onDeviceReady (after the flash): the jump to "Update Failed" is removed, so the end of a
+#    flash takes Camera Setup's own success path. Real USB/write errors still show "Update Failed" (flash path).
 $DllEdits = @(
+    @(0x10EAE, (ConvertFrom-Hex '7507'), (ConvertFrom-Hex '9090')),
+    @(0x15C0F, (ConvertFrom-Hex '751c'), (ConvertFrom-Hex '9090'))
+)
+# Updater patch v2 (never released): asked the camera right after the flash, which said "Update Failed" even after a
+# good flash (the camera has not started yet). Recognised and undone, never made.
+$DllEditsV2 = @(
     @(0x10EAE, (ConvertFrom-Hex '7507'), (ConvertFrom-Hex '9090')),
     @(0x15C03,
       (ConvertFrom-Hex ('488b4b20488b01ff505884c0751c488b4b20e8c6bcffff488b4b18ba020000004883c4205be993040000' +
@@ -104,7 +111,7 @@ function Get-CamSetupProcess {
 function Get-State {
     $dll = Get-Sha $DstDll; $bin = Get-Sha $DstBin
     [pscustomobject]@{
-        Dll = $(switch ($dll) { $H.stockDll { 'stock' } $H.patchDll { 'patched' } $H.patchDll1 { 'patched' } 'missing' { 'missing' } default { 'unknown' } })
+        Dll = $(switch ($dll) { $H.stockDll { 'stock' } $H.patchDll { 'patched' } $H.patchDll2 { 'patched' } $H.patchDll1 { 'patched' } 'missing' { 'missing' } default { 'unknown' } })
         Bin = $(switch ($bin) { $H.stockBin { 'stock' } $H.modBin { 'mod' } 'missing' { 'missing' } default { 'unknown' } })
         BinHash = $bin
         HaveStockBin = ((Get-Sha $BakBin) -eq $H.stockBin) -or ($bin -eq $H.stockBin)
@@ -151,7 +158,7 @@ function Set-DllEdits($b, $edits, [int]$to, [int]$expect = 0) {
     }
 }
 
-# Stock updater bytes: from the backup, the installed stock file, or by undoing a known patch (v2 or v1).
+# Stock updater bytes: from the backup, the installed stock file, or by undoing a known patch (v3, v2 or v1).
 function Get-StockDllBytes {
     foreach ($p in @($BakDll, $DstDll)) {
         if ((Get-Sha $p) -eq $H.stockDll) { return [IO.File]::ReadAllBytes($p) }
@@ -160,6 +167,7 @@ function Get-StockDllBytes {
     # Plain assignments: "$undo = if ..." would unroll the one-entry v1 list.
     $undo = $null
     if ($cur -eq $H.patchDll) { $undo = $DllEdits }
+    if ($cur -eq $H.patchDll2) { $undo = $DllEditsV2 }
     if ($cur -eq $H.patchDll1) { $undo = $DllEditsV1 }
     if ($undo) {
         $b = [IO.File]::ReadAllBytes($DstDll)
@@ -686,7 +694,7 @@ function Start-Flash($what) {
     $script:what = $what; $script:seenRunning = $false; $script:openedAt = $null
     $script:steps = @('done', 'now', 'todo')
     $bigText.Text = "In Camera Setup, select the Pocket and click Update Now. Leave the camera, cable and PC alone for about 15 minutes.`n`n" +
-        "At the end Camera Setup should say the update finished. If it says 'Update Failed', the camera did not come back with the new firmware: switch it off and on. If it still does not start, choose Revert camera to 2.1 here afterwards.`n`n" +
+        "At the end Camera Setup should say the update finished. If it says 'Update Failed', the firmware was not completely written: switch the camera off and on, then flash again. If it does not start, choose Revert camera to 2.1 here afterwards.`n`n" +
         "Then close Camera Setup. Step 3 runs by itself."
     Set-FlashStatus
     Set-View 'flash'
@@ -765,7 +773,7 @@ if ($Snapshot) {
     if ($SnapshotView -eq 'flash') {
         $script:what = 'install'; $script:steps = @('done', 'now', 'todo'); $script:seenRunning = $true; $script:openedAt = (Get-Date).AddMinutes(-6)
         $bigText.Text = "In Camera Setup, select the Pocket and click Update Now. Leave the camera, cable and PC alone for about 15 minutes.`n`n" +
-            "At the end Camera Setup should say the update finished. If it says 'Update Failed', the camera did not come back with the new firmware: switch it off and on. If it still does not start, choose Revert camera to 2.1 here afterwards.`n`n" +
+            "At the end Camera Setup should say the update finished. If it says 'Update Failed', the firmware was not completely written: switch the camera off and on, then flash again. If it does not start, choose Revert camera to 2.1 here afterwards.`n`n" +
             "Then close Camera Setup. Step 3 runs by itself."
         Set-View 'flash'; Set-FlashStatus
     } elseif ($SnapshotView -eq 'done') {

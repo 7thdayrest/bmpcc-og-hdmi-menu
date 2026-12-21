@@ -278,7 +278,7 @@
           <li><strong>Open the installer.</strong> In the extracted folder, double-click <strong>Install HDMI Menu</strong>. If Windows says "Windows protected your PC", click <strong>More info &gt; Run anyway</strong>. Click <strong>Yes</strong> when Windows asks for permission.</li>
           <li><strong>Click Install HDMI menu,</strong> read the checklist and click <strong>OK</strong>.</li>
           <li><strong>Flash.</strong> Camera Setup opens. Select the Pocket and click <strong>Update Now</strong>. Don't touch the camera, the cable or the PC for about 15 minutes.</li>
-          <li><strong>At the end Camera Setup should say the update finished.</strong> If it says "Update Failed", the camera did not come back with the new firmware: see <a href="#update-failed">If Camera Setup says "Update Failed"</a>.
+          <li><strong>At the end Camera Setup should say the update finished.</strong> If it says "Update Failed", the firmware was not completely written: see <a href="#update-failed">If Camera Setup says "Update Failed"</a>.
             <p class="why"><strong>Why:</strong> the mod keeps the stock version number, so normal Camera Setup would think the camera is up to date and never show the update button. The patch skips that check, and the same check reports "failed" after the flash.</p></li>
           <li><strong>Close Camera Setup.</strong> The installer puts Camera Setup back to normal by itself and tells you when it is done. If the camera does not restart, switch it off and on.</li>
         </ol>
@@ -313,8 +313,8 @@
             <strong>Make the patched updater.</strong> Open Command Prompt in the unzipped folder (the one with <code>tools</code> in it) and run:
             <div class="code"><pre><code>mkdir patched
 python tools\patch_updater.py "C:\Program Files (x86)\Blackmagic Design\Blackmagic Camera Setup\AdminUtility\PlugIns\Cameras\LegacyCameraPlugin.dll" patched\LegacyCameraPlugin.dll</code></pre><button type="button">Copy</button></div>
-            <p>It must print <code>sha256 3f981c3bb1dc7de5...</code>. If it says "Refusing", your Camera Setup is not version 10.2: stop here.</p>
-            <p class="why"><strong>Why:</strong> the mod keeps the stock version number, so normal Camera Setup thinks the camera is up to date and never shows the update button. The patch always offers the update. After the flash it still asks the camera for its firmware version, so "Update Failed" means the camera did not come back with the new firmware.</p>
+            <p>It must print <code>sha256 e565dc88f42b33e3...</code>. If it says "Refusing", your Camera Setup is not version 10.2: stop here.</p>
+            <p class="why"><strong>Why:</strong> the mod keeps the stock version number, so normal Camera Setup thinks the camera is up to date and never shows the update button. The patch always offers the update, and after the flash it reports success once the firmware is written. Camera Setup cannot tell whether the camera then starts: check the camera.</p>
           </li>
           <li><strong>Put the patched updater in place.</strong> Copy <code>patched\LegacyCameraPlugin.dll</code> into the Camera Setup folder and choose <strong>Replace</strong>. Windows asks for administrator permission: allow it.</li>
           <li><strong>Put the mod firmware in place.</strong> Rename <code>bd73_21_HDMIMENU.bin</code> to <code>data-bd73.bin</code>, copy it into the Resources folder and choose <strong>Replace</strong>.</li>
@@ -360,13 +360,14 @@ python tools\patch_updater.py "C:\Program Files (x86)\Blackmagic Design\Blackmag
 
       <section id="update-failed">
         <h2>If Camera Setup says "Update Failed"</h2>
-        <p>After the flash, Camera Setup asks the camera which firmware it runs. "Update Failed! Please check your connections" means the camera did not answer with the new firmware.</p>
+        <p>With the current updater patch, "Update Failed! Please check your connections" comes from the USB transfer: the firmware was not completely written.</p>
         <ol class="steps">
           <li>Close Camera Setup. Switch the camera off and on.</li>
-          <li>If the camera starts and MENU shows on HDMI, the flash worked. Please report it on the Issues page.</li>
-          <li>If the camera does not start, or MENU still shows only on the camera's screen: run the installer again and choose <strong>Revert camera to stock firmware 2.1</strong> (see also <a href="#recover">If the camera does not start</a>).</li>
+          <li>Check the connection: mains adapter plugged in, USB cable straight to the computer (on a desktop, a port on the back), no hub.</li>
+          <li>Run the installer again and flash again. If the camera does not start, choose <strong>Revert camera to stock firmware 2.1</strong> (see also <a href="#recover">If the camera does not start</a>).</li>
         </ol>
-        <p>The first updater patch (v1.0 manual install, patched updater hash <code>c6f1248d...</code>) always made Camera Setup say "Update Failed", even when the flash worked. The current patch checks for real. It has not yet been confirmed on a real flash: until then, trust the camera over the message.</p>
+        <p>Camera Setup does not check whether the camera starts after a flash, so a success message means the firmware was written. Check the camera yourself: after Install, MENU shows on HDMI; after Revert, only on the camera.</p>
+        <p>Earlier updater patches (v1.0 manual install, patched updater hash <code>c6f1248d...</code>, and an unreleased test version) made Camera Setup say "Update Failed" even when the flash worked. The current patch is not yet confirmed on a real flash: until it is, trust the camera over the message.</p>
       </section>
 
       <section id="recover">
@@ -390,7 +391,7 @@ python tools\patch_updater.py "C:\Program Files (x86)\Blackmagic Design\Blackmag
             <tr><td><code>bd73_21_HDMIMENU.bin</code> (this mod)</td><td><code>4d09ee4b677aeec810e2fe95955ece68642f0e24bd093b3f2eb4f4c74446e85c</code></td></tr>
             <tr><td><code>data-bd73.bin</code> stock 2.1 (Camera Setup 10.2)</td><td><code>652f9da909706cace1ca24b4eb14b7ce4504c2cabce5999ebc54ffc6dc7f162c</code></td></tr>
             <tr><td><code>LegacyCameraPlugin.dll</code> stock (Camera Setup 10.2)</td><td><code>73a3ea555395bc1cccee983a0dc0d964edfa4da4c50c32c2e58b992094ad69c8</code></td></tr>
-            <tr><td><code>LegacyCameraPlugin.dll</code> patched by the script</td><td><code>3f981c3bb1dc7de53faf566f33e3cfce7bd64a3e943b4a1ed0dde61a98231216</code></td></tr>
+            <tr><td><code>LegacyCameraPlugin.dll</code> patched by the script</td><td><code>e565dc88f42b33e34467176f9c3761d92a0ea6a85656a544a38847a108542be5</code></td></tr>
           </tbody>
         </table>
       </section>
@@ -402,7 +403,7 @@ python tools\patch_updater.py "C:\Program Files (x86)\Blackmagic Design\Blackmag
         <details><summary>Does it work on the Pocket 4K or 6K, or the Micro Cinema Camera?</summary><p>No. Never flash it to any camera other than the original Pocket.</p></details>
         <details><summary>Does it change image quality or recording?</summary><p>No. Only the menu drawing on HDMI changes.</p></details>
         <details><summary>Is the SD card fix included?</summary><p>No. This build is stock 2.1 plus the HDMI menu only.</p></details>
-        <details><summary>Why did Camera Setup always say "Update Failed" before?</summary><p>The first updater patch skipped the version check so it could offer the update, and the same check ran again after the flash and reported a failure. The current patch keeps the real check after the flash, so a good flash should now show success. See <a href="#update-failed">If Camera Setup says "Update Failed"</a>.</p></details>
+        <details><summary>Why did Camera Setup always say "Update Failed" before?</summary><p>The first updater patch skipped the version check so it could offer the update, and the same check ran again after the flash and reported a failure. The current patch offers the update and leaves the check after the flash out, so a completely written flash shows success. See <a href="#update-failed">If Camera Setup says "Update Failed"</a>.</p></details>
         <details><summary>Can I build the firmware file myself?</summary><p>Yes. The scripts rebuild it byte-for-byte from your own stock copy. See <a href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/blob/main/TECHNICAL.md#rebuild-the-firmware-yourself">TECHNICAL.md</a>.</p></details>
       </section>
 

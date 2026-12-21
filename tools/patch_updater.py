@@ -7,13 +7,14 @@ reports byte 0x1d + build word 0xe02ad2ca (CameraFX2USBDevice::firmwareIsCurrent
 The menu firmware keeps that word, so without a patch the button never appears. This updater was traced to
 never check or send the section checksum (+0x14), see TECHNICAL.md "Updater patch".
 
-Patch v2 (2 places, firmwareIsCurrent itself stays stock):
+Patch v3 (2 places, 2 bytes each; firmwareIsCurrent itself stays stock):
   1. VisibleUSBCamera::firmwareUpdateAvailable (VA 0x180011a90): at 0x180011aae  75 07 (jne) -> 90 90 (nop nop),
      so it answers "update available" whenever a camera is connected -> Update is offered.
-  2. CameraFirmwareUpdate::onDeviceReady (VA 0x1800167f0), the check after the flash: 0x180016803..0x180016840
-     rewritten to ask the camera's firmwareIsCurrent() directly instead of firmwareUpdateAvailable().
-     Firmware current -> set the camera clock + "success" (status 2), as stock does.
-     Not current, or no camera -> "Update Failed" (status 3).
+  2. CameraFirmwareUpdate::onDeviceReady (VA 0x1800167f0), the check after the flash: at 0x18001680f  75 1c (jne
+     to "Update Failed") -> 90 90, so the end of a flash takes Camera Setup's own success path (set the camera
+     clock + status 2). Real USB/write errors still show "Update Failed": they come from the flash path.
+  v2 (output 3f981c3b...) asked the camera's firmwareIsCurrent() right after the flash instead. That reads live
+  registers the camera's app writes only once it has started, and said "Update Failed" after a good flash.
   v1 (output c6f1248d...) changed firmwareIsCurrent itself, so the check after the flash always said "Update Failed".
 
 Usage: python patch_updater.py [in.dll] [out.dll]
@@ -26,28 +27,12 @@ import sys
 
 W = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "work")
 ORIG_SHA = "73a3ea555395bc1cccee983a0dc0d964edfa4da4c50c32c2e58b992094ad69c8"
-OUT_SHA = "3f981c3bb1dc7de53faf566f33e3cfce7bd64a3e943b4a1ed0dde61a98231216"
+OUT_SHA = "e565dc88f42b33e34467176f9c3761d92a0ea6a85656a544a38847a108542be5"
 H = bytes.fromhex
 # (file offset, stock bytes, new bytes). File offset = VA - 0x180001000 + 0x400 (.text).
 EDITS = [
-    (0x10EAE, H("7507"), H("9090")),
-    (0x15C03,
-     H("488b4b20488b01ff505884c0751c488b4b20e8c6bcffff488b4b18ba020000004883c4205be993040000"
-       "488b4b18ba030000004883c4205be980040000"),
-     H("488b4b20"      # mov rcx,[rbx+0x20]      camera
-       "488b4910"      # mov rcx,[rcx+0x10]      its USB device
-       "4885c9741a"    # test rcx,rcx; je fail
-       "488b01ff5048"  # call device->firmwareIsCurrent()
-       "84c07410"      # test al,al; je fail
-       "488b4b20"      # mov rcx,[rbx+0x20]
-       "e8bdbcffff"    # call VisibleUSBCamera::setTimeOnDevice
-       "ba02000000"    # mov edx,2               success
-       "eb05"          # jmp out
-       "ba03000000"    # fail: mov edx,3         "Update Failed"
-       "488b4b18"      # out: mov rcx,[rbx+0x18] dialog
-       "4883c4205b"    # add rsp,0x20; pop rbx
-       "e983040000"    # jmp FirmwareUpdateDialog::setStatus
-       "cccccc")),
+    (0x10EAE, H("7507"), H("9090")),   # firmwareUpdateAvailable: jne no-update -> nop nop
+    (0x15C0F, H("751c"), H("9090")),   # onDeviceReady: jne "Update Failed" -> nop nop
 ]
 
 
