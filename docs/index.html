@@ -126,7 +126,7 @@
 
 <header class="top">
   <div class="wrap">
-    <div class="brand">BMPCC OG HDMI Menu <small>v1.0</small></div>
+    <div class="brand">BMPCC OG HDMI Menu <small>v1.1</small></div>
     <a class="gh" href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu">Source on GitHub</a>
   </div>
 </header>
@@ -138,10 +138,11 @@
       <h1>See your Pocket's menu on your HDMI monitor.</h1>
       <p class="lead">An unofficial firmware mod. Press MENU and the full menu fills your HDMI screen, large and sharp. Close it and HDMI is back to normal. You can go back to stock firmware at any time.</p>
       <div class="cta-row">
-        <a class="btn" href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/archive/refs/heads/main.zip">Download (ZIP, about 3 MB)</a>
+        <a class="btn" href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/releases/latest/download/BMPCC-HDMI-Menu-Windows.zip">Download for Windows</a>
+        <a href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/releases/latest/download/BMPCC-HDMI-Menu-Mac.zip">Mac installer (untested)</a>
         <a href="#risks">Read the risks first</a>
       </div>
-      <p class="meta">Firmware 2.1 based &middot; Windows &middot; Blackmagic Camera Setup 10.2 &middot; Free and non-commercial</p>
+      <p class="meta">One-click installer with undo &middot; Firmware 2.1 based &middot; Blackmagic Camera Setup 10.2 &middot; Free and non-commercial</p>
     </div>
     <figure class="figure" aria-labelledby="figcap">
       <svg viewBox="0 0 480 255" role="img" aria-label="Diagram: the camera screen's 800 by 480 menu is shown on the HDMI monitor at twice the size, 1600 by 960, centred on black.">
@@ -189,7 +190,7 @@
         <li><a href="#before">Before you start</a></li>
         <li><a href="#install">Install</a></li>
         <li><a href="#check">Check it worked</a></li>
-        <li><a href="#undo">Go back to stock</a></li>
+        <li><a href="#undo">Undo: revert to stock 2.1</a></li>
         <li><a href="#recover">If the camera does not start</a></li>
         <li><a href="#hashes">File hashes</a></li>
         <li><a href="#faq">FAQ</a></li>
@@ -228,11 +229,11 @@
               <li><strong>While a menu is open, HDMI shows the menu instead of the picture.</strong> An external recorder would record the menu. Close the menu before recording externally.</li>
               <li>Based on Blackmagic firmware 2.1 (the version in Camera Setup 10.2).</li>
               <li><strong>No SD card fix included.</strong> Flashing this replaces any firmware on the camera, including the community SD card fix.</li>
-              <li>Windows only.</li>
+              <li>Windows and Mac installers. The Mac installer has not been tried on a real Mac yet.</li>
             </ul>
           </div>
         </div>
-        <p><strong>Test status (v1.0):</strong> tested on one camera (the author's BMPCC OG), Windows 11, Camera Setup 10.2. Menu shows on HDMI, large, with no visible pixelation. Longer testing is ongoing.</p>
+        <p><strong>Test status:</strong> firmware tested on one camera (the author's BMPCC OG), Windows 11, Camera Setup 10.2. Menu shows on HDMI, large, with no visible pixelation. Longer testing is ongoing. Installers (v1.1): every install, revert and clean-up step was checked on copies of Camera Setup's files. The Mac installer could not be run on a Mac: please report how it goes on the <a href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/issues">Issues page</a>.</p>
       </section>
 
       <section id="risks">
@@ -243,7 +244,8 @@
           <li><strong>No warranty.</strong> Provided as is. You use it at your own risk. The authors are not responsible for any damage, lost footage or costs.</li>
           <li><strong>Power loss or a pulled cable during flashing</strong> has not been tested. Use mains power and a direct cable.</li>
           <li><strong>Original Pocket only</strong> (USB product id bd73). Never use it on the Micro Cinema Camera, Pocket 4K/6K or any other camera.</li>
-          <li><strong>Modified updater file.</strong> Camera Setup's <code>LegacyCameraPlugin.dll</code> has to be patched (6 bytes) so it offers the update. The patched file loses Blackmagic's digital signature. You make it yourself with the included script; it is never shared here.</li>
+          <li><strong>Modified updater file.</strong> For the flash, Camera Setup's updater file (<code>LegacyCameraPlugin.dll</code> on Windows, <code>libLegacyCameraPlugin.dylib</code> on Mac) is patched so it offers the update, then put back to stock. The patched file loses Blackmagic's digital signature. It is made on your own computer from your installed copy; it is never shared here.</li>
+          <li><strong>Mac only:</strong> macOS lets the stock Camera Setup load only updater files signed by Blackmagic, so the Mac installer opens a copy of Camera Setup re-signed on your Mac and removes it afterwards. The original app is not changed. Untested.</li>
           <li><strong>Tested on one camera.</strong> Other units may behave differently.</li>
         </ul>
         <h3>What has been proven on the test camera</h3>
@@ -258,22 +260,40 @@
         <p>You need:</p>
         <ol>
           <li><strong>An original Blackmagic Pocket Cinema Camera (2013).</strong> Micro Four Thirds mount, micro-HDMI out, no SDI. Not the Pocket 4K/6K, not the Micro Cinema Camera.</li>
-          <li><strong>A Windows PC with Blackmagic Camera Setup 10.2</strong> (Windows lists it as "Blackmagic Camera Utility 10.2"). Download it from Blackmagic's support page. The patch script refuses any other version.</li>
-          <li><strong>Python 3</strong> from <a href="https://www.python.org/downloads/">python.org</a>. In the installer, tick <strong>"Add python.exe to PATH"</strong>.</li>
-          <li><strong>The files.</strong> <a href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/archive/refs/heads/main.zip">Download the ZIP</a> and unzip it, for example to your Desktop.</li>
+          <li><strong>A Windows PC or a Mac with Blackmagic Camera Setup 10.2</strong> (Windows lists it as "Blackmagic Camera Utility 10.2"). Download it from Blackmagic's support page. The installer refuses any other version and changes nothing.</li>
+          <li><strong>The installer:</strong> <a href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/releases/latest/download/BMPCC-HDMI-Menu-Windows.zip">Windows</a> or <a href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/releases/latest/download/BMPCC-HDMI-Menu-Mac.zip">Mac (untested)</a>.</li>
           <li><strong>A USB cable, the camera's mains power adapter</strong> and a charged battery.</li>
           <li><strong>About 30 minutes.</strong> The flash itself takes about 15.</li>
         </ol>
-        <p>Two folders are used below:</p>
-        <ul>
-          <li><strong>Camera Setup folder:</strong> <code>C:\Program Files (x86)\Blackmagic Design\Blackmagic Camera Setup\AdminUtility\PlugIns\Cameras\</code></li>
-          <li><strong>Resources folder:</strong> the <code>Resources</code> folder inside it.</li>
-        </ul>
+        <p class="why"><strong>Why 10.2:</strong> the firmware is the same in every Camera Setup that carries Pocket firmware 2.1, but the updater patch is made for one exact Camera Setup build.</p>
       </section>
 
       <section id="install">
         <h2>Install</h2>
+        <p><strong>Prepare the camera:</strong> charged battery in, <strong>mains adapter plugged in</strong>, <strong>SD card out</strong>. USB cable straight to the computer (on a desktop PC, a port on the back; no hub). Camera switched on.</p>
+        <h3>Windows</h3>
         <ol class="steps">
+          <li><strong>Download and unzip.</strong> Download <a href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/releases/latest/download/BMPCC-HDMI-Menu-Windows.zip">BMPCC-HDMI-Menu-Windows.zip</a>, right-click it and choose <strong>Extract All</strong>.</li>
+          <li><strong>Open the installer.</strong> In the extracted folder, double-click <strong>Install HDMI Menu</strong>. If Windows says "Windows protected your PC", click <strong>More info &gt; Run anyway</strong>. Click <strong>Yes</strong> when Windows asks for permission.</li>
+          <li><strong>Click Install HDMI menu,</strong> read the checklist and click <strong>OK</strong>.</li>
+          <li><strong>Flash.</strong> Camera Setup opens. Select the Pocket and click <strong>Update Now</strong>. Don't touch the camera, the cable or the PC for about 15 minutes.</li>
+          <li><strong>"Update Failed! Please check your connections" right after 100% is expected.</strong> It comes from the updater patch, not from the camera.
+            <p class="why"><strong>Why:</strong> the mod keeps the stock version number, so normal Camera Setup would think the camera is up to date and never show the update button. The patch skips that check, and the same check reports "failed" after the flash.</p></li>
+          <li><strong>Close Camera Setup.</strong> The installer puts Camera Setup back to normal by itself and tells you when it is done. If the camera does not restart, switch it off and on.</li>
+        </ol>
+        <h3>Mac (untested)</h3>
+        <ol class="steps">
+          <li><strong>Download and unzip.</strong> Download <a href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/releases/latest/download/BMPCC-HDMI-Menu-Mac.zip">BMPCC-HDMI-Menu-Mac.zip</a> and double-click it.</li>
+          <li><strong>Open the installer.</strong> Double-click <strong>Install HDMI Menu.command</strong>. The first time, macOS blocks it because it is not from a registered developer: open <strong>System Settings &gt; Privacy &amp; Security</strong>, scroll down, click <strong>Open Anyway</strong> and confirm. (Older macOS: right-click the file and choose <strong>Open</strong>.)</li>
+          <li><strong>Choose Install HDMI menu,</strong> read the checklist and enter your Mac password.</li>
+          <li><strong>Flash.</strong> A copy of Camera Setup opens. Select the Pocket and click <strong>Update Now</strong>. Wait about 15 minutes. "Update Failed" right after 100% is expected.</li>
+          <li><strong>Quit Camera Setup</strong> (Cmd+Q) and enter your password once more. Camera Setup is put back to normal.</li>
+        </ol>
+        <p>The installer checks every file by its SHA-256 hash, keeps stock copies of Camera Setup's files (Windows: <code>C:\ProgramData\BMPCC HDMI Menu</code>, Mac: <code>/Library/Application Support/BMPCC HDMI Menu</code>) and never replaces a file it does not recognise.</p>
+        <details>
+          <summary>Manual install (Windows, without the installer)</summary>
+          <p>Needs <strong>Python 3</strong> from <a href="https://www.python.org/downloads/">python.org</a> (tick <strong>"Add python.exe to PATH"</strong>) and the <a href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/archive/refs/heads/main.zip">repo ZIP</a>, unzipped. The <strong>Camera Setup folder</strong> is <code>C:\Program Files (x86)\Blackmagic Design\Blackmagic Camera Setup\AdminUtility\PlugIns\Cameras\</code>; the <strong>Resources folder</strong> is inside it.</p>
+          <ol class="steps">
           <li><strong>Close Blackmagic Camera Setup.</strong> Make sure it is not running.</li>
           <li>
             <strong>Check the firmware file.</strong> Open PowerShell in the unzipped <code>firmware</code> folder and run:
@@ -299,9 +319,10 @@ python tools\patch_updater.py "C:\Program Files (x86)\Blackmagic Design\Blackmag
           <li><strong>Put the mod firmware in place.</strong> Rename <code>bd73_21_HDMIMENU.bin</code> to <code>data-bd73.bin</code>, copy it into the Resources folder and choose <strong>Replace</strong>.</li>
           <li><strong>Prepare the camera.</strong> Charged battery in, <strong>mains adapter plugged in</strong>, <strong>SD card out</strong>. Connect the USB cable straight to a USB port on the PC (on a desktop, a port on the back; no hub). Turn the camera on.</li>
           <li><strong>Flash.</strong> Open Camera Setup, select the Pocket and click <strong>Update Now</strong>. Don't touch the camera, the cable or the PC until it finishes. It takes about 15 minutes; the bar goes to 100%.</li>
-          <li><strong>"Update Failed! Please check your connections" right after 100% is expected.</strong> It comes from the patched updater (step 4), not from the camera. Close Camera Setup. If the camera does not restart by itself, switch it off and on.</li>
+          <li><strong>"Update Failed! Please check your connections" right after 100% is expected.</strong> It comes from the patched updater (manual step 4), not from the camera. Close Camera Setup. If the camera does not restart by itself, switch it off and on.</li>
           <li><strong>Optional: put the stock updater back.</strong> This makes Camera Setup work normally again. Copy both files from your backup into their folders (DLL to the Camera Setup folder, <code>data-bd73.bin</code> to Resources). Keep the <code>patched</code> folder: you need it to go back to stock later.</li>
         </ol>
+        </details>
       </section>
 
       <section id="check">
@@ -312,23 +333,28 @@ python tools\patch_updater.py "C:\Program Files (x86)\Blackmagic Design\Blackmag
           <li>Move around the menu. HDMI follows each change at once.</li>
           <li>Close the menu. HDMI shows the normal picture and overlay again.</li>
         </ol>
-        <p>If MENU still shows only on the camera's screen, the flash did not take: check the hashes and flash again.</p>
+        <p>If MENU still shows only on the camera's screen, the flash did not take: run the installer again (or check the hashes and flash again if you installed manually).</p>
       </section>
 
       <section id="undo">
-        <h2>Go back to stock</h2>
-        <p>This removes the mod and puts Blackmagic's stock firmware 2.1 back.</p>
-        <ol class="steps">
+        <h2>Undo: revert to stock 2.1</h2>
+        <p>Run the installer again and choose <strong>Revert camera to stock firmware 2.1</strong>. The steps are the same as installing: Camera Setup opens, <strong>Update Now</strong>, about 15 minutes, "Update Failed" at the end is expected, close Camera Setup. The camera is then on Blackmagic's stock firmware 2.1 and Camera Setup is back to normal.</p>
+        <p><strong>Check:</strong> press MENU. The menu shows only on the camera's own screen again.</p>
+        <p>If the installer window was closed during a flash, run it again: it offers <strong>Put Camera Setup back to normal</strong>.</p>
+        <details>
+          <summary>Go back to stock manually (Windows, without the installer)</summary>
+          <ol class="steps">
           <li><strong>Close Camera Setup.</strong></li>
           <li>
             <strong>Patched updater in place.</strong> Copy <code>patched\LegacyCameraPlugin.dll</code> into the Camera Setup folder (Replace).
-            <p class="why"><strong>Why:</strong> the camera reports the stock version number, so the normal updater would say "up to date" and not offer the update. Lost the <code>patched</code> folder? Repeat install step 4.</p>
+            <p class="why"><strong>Why:</strong> the camera reports the stock version number, so the normal updater would say "up to date" and not offer the update. Lost the <code>patched</code> folder? Repeat manual install step 4.</p>
           </li>
           <li><strong>Stock firmware in place.</strong> Copy <code>data-bd73.bin</code> from your backup into the Resources folder (Replace). Its hash must be <code>652F9DA909706CACE1CA24B4EB14B7CE4504C2CABCE5999EBC54FFC6DC7F162C</code>. No backup? Reinstall Camera Setup 10.2, which puts the stock file back, then do step 2 again.</li>
-          <li><strong>Flash</strong> exactly as in install steps 7 to 9: mains power, SD card out, direct USB, Update Now, about 15 minutes. "Update Failed" at the end is expected.</li>
+          <li><strong>Flash</strong> exactly as in manual install steps 7 to 9: mains power, SD card out, direct USB, Update Now, about 15 minutes. "Update Failed" at the end is expected.</li>
           <li><strong>Check:</strong> press MENU. The menu shows only on the camera's screen again. The camera is on stock 2.1.</li>
           <li><strong>Put the stock updater back:</strong> copy <code>LegacyCameraPlugin.dll</code> from your backup into the Camera Setup folder (Replace), or reinstall Camera Setup 10.2.</li>
         </ol>
+        </details>
       </section>
 
       <section id="recover">
@@ -336,9 +362,9 @@ python tools\patch_updater.py "C:\Program Files (x86)\Blackmagic Design\Blackmag
         <p>If the camera's screen stays dark after a flash:</p>
         <ol class="steps">
           <li><strong>Keep calm.</strong> The USB update route does not depend on the firmware that failed.</li>
-          <li><strong>Close Camera Setup.</strong> Put <strong>both stock files</strong> back from your backup, or reinstall Camera Setup 10.2.</li>
+          <li><strong>Run the installer</strong> and choose <strong>Revert camera to stock firmware 2.1</strong>. (Without the installer: close Camera Setup and put both stock files back from your backup, or reinstall Camera Setup 10.2 and use the patched updater.)</li>
           <li><strong>Mains power, direct USB cable,</strong> camera switched on.</li>
-          <li><strong>Open Camera Setup.</strong> It offers the update even when the camera's screen is dark. Click <strong>Update Now</strong>.</li>
+          <li><strong>Flash.</strong> Camera Setup offers the update even when the camera's screen is dark. Click <strong>Update Now</strong>.</li>
           <li><strong>When it finishes,</strong> the camera starts on stock firmware 2.1.</li>
         </ol>
         <p>This was done twice on the test camera, both times successfully. If it does not work for you, contact a camera repair service.</p>
@@ -359,7 +385,8 @@ python tools\patch_updater.py "C:\Program Files (x86)\Blackmagic Design\Blackmag
 
       <section id="faq">
         <h2>FAQ</h2>
-        <details><summary>Does it work on a Mac?</summary><p>No. The updater patch is for the Windows version of Camera Setup.</p></details>
+        <details><summary>Does it work on a Mac?</summary><p>There is a Mac installer, but it has not been tried on a real Mac yet. The firmware file in Mac Camera Setup 10.2 is the same stock 2.1 file as on Windows, and the updater check was found and patched the same way. Please report results on the <a href="https://github.com/7thdayrest/bmpcc-og-hdmi-menu/issues">Issues page</a>.</p></details>
+        <details><summary>Do I need Camera Setup 10.2 exactly?</summary><p>Yes. The firmware is the same in other versions, but the updater patch is made for the 10.2 build. The installer refuses other versions and changes nothing.</p></details>
         <details><summary>Does it work on the Pocket 4K or 6K, or the Micro Cinema Camera?</summary><p>No. Never flash it to any camera other than the original Pocket.</p></details>
         <details><summary>Does it change image quality or recording?</summary><p>No. Only the menu drawing on HDMI changes.</p></details>
         <details><summary>Is the SD card fix included?</summary><p>No. This build is stock 2.1 plus the HDMI menu only.</p></details>

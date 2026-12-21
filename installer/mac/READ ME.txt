@@ -1,0 +1,22 @@
+BMPCC OG HDMI Menu - Mac installer (UNTESTED ON A REAL MAC - testers wanted)
+============================================================================
+For the ORIGINAL Blackmagic Pocket Cinema Camera (2013) only. Unofficial; use at your own risk.
+Full guide: https://7thdayrest.github.io/bmpcc-og-hdmi-menu/
+
+You need: Blackmagic Camera Setup 10.2 installed, the camera's mains adapter, a USB cable.
+
+1. Unzip this folder (double-click the zip).
+2. Double-click "Install HDMI Menu.command".
+   macOS will block it the first time (it is not from the App Store). Open
+   System Settings > Privacy & Security, scroll down, click "Open Anyway" next to
+   "Install HDMI Menu.command", then confirm. (Older macOS: right-click the file > Open.)
+3. Choose "Install HDMI menu" (or "Revert camera to stock firmware 2.1" to undo).
+   Enter your Mac password when asked.
+4. A copy of Camera Setup opens. Select the Pocket, click Update Now, wait about 15 minutes.
+   "Update Failed" right after 100% is expected.
+5. Quit Camera Setup (Cmd+Q). Enter your password once more; Camera Setup is put back to normal.
+
+Undo at any time: run the installer again and choose "Revert camera to stock firmware 2.1".
+Stock backups and a log are kept in /Library/Application Support/BMPCC HDMI Menu.
+Please report how it went (works / does not work, macOS version, Intel or Apple Silicon) on the
+GitHub Issues page.

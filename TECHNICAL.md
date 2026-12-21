@@ -77,6 +77,40 @@ that function with `xor eax,eax; ret; nop; nop; nop` so it always offers the upd
 - The flash itself goes through the camera's FX2 USB chip straight to the SPI flash, independent of the
   camera application. That is why a camera whose application does not start can still be reflashed.
 
+## Mac updater patch (Camera Setup 10.2 for Mac)
+- Files (from `Install Cameras 10.2.pkg` > `Cameras.pkg`):
+  `/Library/Application Support/Blackmagic Design/Cameras/AdminUtility/PlugIns/Cameras/libLegacyCameraPlugin.dylib`
+  (universal x86_64 + arm64, sha256 `a56a7adbe670bec8e17feb0c70c677678eafa48912ad6b2160f446dfad78217a`) and
+  `Resources/data-bd73.bin`, which is the **same** stock 2.1 file as on Windows (`652f9da9...`).
+- The Mac build keeps its symbols: the check is `BMD::Godzilla::CameraFX2USBDevice::firmwareIsCurrent()`
+  (returns bool; for product id `0xbd73` it compares `0x1d` and `0xe02ad2ca`, as on Windows).
+- Patch (offsets in the fat file):
+  - x86_64 slice, `0xc950`: `55 48 89 e5 41 57` -> `31 c0 c3 90 90 90` (`xor eax,eax; ret`)
+  - arm64 slice, `0x394814`: `ff 03 01 d1 f6 57 01 a9` -> `00 00 80 52 c0 03 5f d6` (`mov w0,#0; ret`)
+  - sha256 after patching, before signing: `58cdd7c48af57063c41aa7040788cb6661acad3ba468e389dc2f5da3d288dbb8`.
+- Signing: macOS will not run modified arm64 code without a valid signature, so the patched file is signed
+  ad-hoc (`codesign --force --sign -`). `Blackmagic Camera Setup.app` uses the hardened runtime (team
+  `9ZGFBWLSYP`, no entitlements), which means library validation: it only loads plugins signed by the same
+  team. The installer therefore makes a copy of the app in `/Library/Application Support/BMPCC HDMI Menu/`,
+  signs the copy ad-hoc without the hardened runtime (`codesign --force --deep --sign -`), and opens that copy
+  for the flash. The copy and the patched plugin are removed again afterwards. **Not yet tried on a Mac.**
+
+## Installers (`installer/`)
+Both do the same, with every file SHA-256 checked:
+1. Refuse unless Camera Setup 10.2 is installed (known updater hash) and Camera Setup is closed.
+2. Keep stock copies of the updater and `data-bd73.bin` (Windows `%ProgramData%\BMPCC HDMI Menu\stock`,
+   Mac `/Library/Application Support/BMPCC HDMI Menu/stock`). An unknown `data-bd73.bin` is kept in `other`.
+3. Patch the updater from the stock copy, put it in place with the chosen firmware (HDMI menu or stock 2.1).
+4. Open Camera Setup (Mac: the re-signed copy) and wait until it is closed.
+5. Put the stock updater and stock firmware back, so Camera Setup works normally again.
+On Windows the stock updater can also be rebuilt from the patched one (the 6 bytes are known), so the way back
+never depends on the backup for that file. The stock firmware comes from the backup or from Camera Setup itself;
+if neither has it, the installer asks you to reinstall Camera Setup 10.2.
+
+Test switches: `installer.ps1 -NoGui -NoLaunch -Action install|revert|restore -CamDir <dir> -DataDir <dir>`;
+Mac: `HM_ROOT=<dir> HM_NO_CODESIGN=1 bash "Install HDMI Menu.command" --root prepare install|prepare revert|restore|state`.
+Release zips: `python tools/make_release.py` -> `dist/`.
+
 ## Rebuild the firmware yourself
 Needs Python 3 and Camera Setup 10.2 installed. From the repo folder:
 ```bat
