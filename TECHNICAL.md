@@ -69,11 +69,29 @@ PC checks done before the first flash of this build:
 ## Updater patch (`tools/patch_updater.py`)
 Camera Setup decides "up to date" for the Pocket when the camera reports byte `0x1d` and build word
 `0xe02ad2ca` (function at VA `0x180009060` in `LegacyCameraPlugin.dll`, CameraFX2USBDevice vtable `+0x48`).
-The mod keeps that build word, so the stock updater never offers it. The patch replaces the first 6 bytes of
-that function with `xor eax,eax; ret; nop; nop; nop` so it always offers the update.
+The mod keeps that build word, so the stock updater never offers it.
 
-- Only accepts the stock Camera Setup 10.2 DLL (sha256 `73a3ea55...ad69c8`), output sha256 `c6f1248d...3ebfe`.
-- The same check runs after the flash, which is why Camera Setup always says "Update Failed" at the end.
+How the updater uses that check: `VisibleUSBCamera::firmwareUpdateAvailable()` (VA `0x180011a90`) returns
+`device != null && [this+0x20] != 0 && !device->firmwareIsCurrent()`; it decides whether Update is offered.
+After the flash, `CameraFirmwareUpdate::onDeviceReady()` (VA `0x1800167f0`) calls it again (camera vtable
+`+0x58`): true -> status 3 "Update Failed! Please check your connections", false -> `setTimeOnDevice` + status 2
+(success). `firmwareIsCurrent` is only reached through `firmwareUpdateAvailable`.
+
+Patch v2 (current; `firmwareIsCurrent` stays stock):
+1. `firmwareUpdateAvailable`: at `0x180011aae` (file `0x10eae`) `75 07` (jne) -> `90 90`, so it answers "update
+   available" whenever a camera is connected and Update is offered.
+2. `onDeviceReady`: `0x180016803..0x180016840` (file `0x15c03`, 61 bytes) rewritten to call
+   `device->firmwareIsCurrent()` (device = `[camera+0x10]`, vtable `+0x48`) directly. Current -> `setTimeOnDevice`
+   + status 2, as stock. Not current, or no device -> status 3. The build word check is real: after a good flash
+   the mod reports `0x1d` + `0xe02ad2ca` and passes; an application that does not start fails.
+- Only accepts the stock Camera Setup 10.2 DLL (sha256 `73a3ea55...ad69c8`), output sha256 `3f981c3b...231216`.
+- Both device classes in the plugin (`CameraFX2USBDevice`, `CameraUtilXmegaUSBDevice`) have `firmwareIsCurrent`
+  at the same vtable slot. No code outside the two rewritten ranges branches into them (checked over all of `.text`).
+- **Not yet confirmed on a real flash.** Until it is, the camera (MENU on HDMI) is the proof, not the message.
+
+Patch v1 (v1.0 manual install, output `c6f1248d...3ebfe`): the first 6 bytes of `firmwareIsCurrent` (VA
+`0x180009060`, file `0x8460`) -> `xor eax,eax; ret; nop; nop; nop`. It offered the update, but the check after the
+flash then always said "Update Failed". The Windows installer recognises a v1 file and undoes it.
 - The flash itself goes through the camera's FX2 USB chip straight to the SPI flash, independent of the
   camera application. That is why a camera whose application does not start can still be reflashed.
 
@@ -84,10 +102,17 @@ that function with `xor eax,eax; ret; nop; nop; nop` so it always offers the upd
   `Resources/data-bd73.bin`, which is the **same** stock 2.1 file as on Windows (`652f9da9...`).
 - The Mac build keeps its symbols: the check is `BMD::Godzilla::CameraFX2USBDevice::firmwareIsCurrent()`
   (returns bool; for product id `0xbd73` it compares `0x1d` and `0xe02ad2ca`, as on Windows).
-- Patch (offsets in the fat file):
-  - x86_64 slice, `0xc950`: `55 48 89 e5 41 57` -> `31 c0 c3 90 90 90` (`xor eax,eax; ret`)
-  - arm64 slice, `0x394814`: `ff 03 01 d1 f6 57 01 a9` -> `00 00 80 52 c0 03 5f d6` (`mov w0,#0; ret`)
-  - sha256 after patching, before signing: `58cdd7c48af57063c41aa7040788cb6661acad3ba468e389dc2f5da3d288dbb8`.
+- Patch v2, same two changes as on Windows (fat-file offsets; x86_64 slice at `0x4000`, arm64 slice at
+  `0x38c000`, VA = offset inside the slice). Device vtable slot for `firmwareIsCurrent` is `+0x50` here.
+  - x86_64 `VisibleUSBCamera::firmwareUpdateAvailable`, `0x1c78c`: `34 01` (`xor al,1`) -> `b0 01` (`mov al,1`).
+  - x86_64 `CameraFirmwareUpdate::onDeviceReady`, `0x13b42..0x13b80` (62 bytes, including the alignment padding
+    before the next function): direct `firmwareIsCurrent` check as on Windows.
+  - arm64 `firmwareUpdateAvailable`, `0x3a5a00`: `eor w0,w0,#1` -> `mov w0,#1` (`00 00 00 52` -> `20 00 80 52`).
+  - arm64 `onDeviceReady`, `0x39cb30..0x39cb58` (40 bytes): `ldr x0,[x19,#0x20]; ldr x0,[x0,#0x10]; cbz x0,fail;
+    ldr x8,[x0]; ldr x8,[x8,#0x50]; blr x8; tbnz w0,#0,success; fail: mov w1,#3; b tail; nop`. The stock success
+    path (`setTimeOnDevice`, status 2) and tail are reused.
+  - Exact bytes: `PATCHES` in `installer/mac/Install HDMI Menu.command`.
+  - sha256 after patching, before signing: `394aca8cb6709a5227b9c95468f787eb24770d59a5fb717f2960d05c6d5b4269`.
 - Signing: macOS will not run modified arm64 code without a valid signature, so the patched file is signed
   ad-hoc (`codesign --force --sign -`). `Blackmagic Camera Setup.app` uses the hardened runtime (team
   `9ZGFBWLSYP`, no entitlements), which means library validation: it only loads plugins signed by the same
@@ -103,7 +128,7 @@ Both do the same, with every file SHA-256 checked:
 3. Patch the updater from the stock copy, put it in place with the chosen firmware (HDMI menu or stock 2.1).
 4. Open Camera Setup (Mac: the re-signed copy) and wait until it is closed.
 5. Put the stock updater and stock firmware back, so Camera Setup works normally again.
-On Windows the stock updater can also be rebuilt from the patched one (the 6 bytes are known), so the way back
+On Windows the stock updater can also be rebuilt from the patched one (v2 or v1; the changed bytes are known), so the way back
 never depends on the backup for that file. The stock firmware comes from the backup or from Camera Setup itself;
 if neither has it, the installer asks you to reinstall Camera Setup 10.2.
 

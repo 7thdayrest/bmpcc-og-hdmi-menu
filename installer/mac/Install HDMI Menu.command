@@ -28,12 +28,19 @@ OTHER="$DATA/other"
 LOG="$DATA/installer.log"
 
 STOCK_PLUG="a56a7adbe670bec8e17feb0c70c677678eafa48912ad6b2160f446dfad78217a"   # Camera Setup 10.2 (Mac)
-PATCHED_PLUG="58cdd7c48af57063c41aa7040788cb6661acad3ba468e389dc2f5da3d288dbb8" # before ad-hoc signing
+PATCHED_PLUG="394aca8cb6709a5227b9c95468f787eb24770d59a5fb717f2960d05c6d5b4269" # patch v2, before ad-hoc signing
 STOCK_BIN="652f9da909706cace1ca24b4eb14b7ce4504c2cabce5999ebc54ffc6dc7f162c"    # Pocket firmware 2.1
 MOD_BIN="4d09ee4b677aeec810e2fe95955ece68642f0e24bd093b3f2eb4f4c74446e85c"      # HDMI menu v1.0
-# CameraFX2USBDevice::firmwareIsCurrent() returns false, so Update is offered. Fat-file offsets.
-X86_OFF=$((0xc950))    # 55 48 89 e5 41 57          -> 31 c0 c3 90 90 90       (xor eax,eax; ret)
-ARM_OFF=$((0x394814))  # ff 03 01 d1 f6 57 01 a9    -> 00 00 80 52 c0 03 5f d6 (mov w0,#0; ret)
+# Updater patch v2, both slices (fat-file offsets; see TECHNICAL.md "Mac updater patch"):
+# 1. VisibleUSBCamera::firmwareUpdateAvailable answers "update available" -> Update is offered.
+# 2. CameraFirmwareUpdate::onDeviceReady (after the flash) asks the camera's own firmwareIsCurrent():
+#    current -> success; not current or no camera -> "Update Failed".
+PATCHES="
+0x1c78c  b001
+0x13b42  488b7b20488b7f104885ff7417488b07ff505084c0740d488b7b20e8ee9500006a02eb026a035e488b7b184883c4085b5de908790000cccccccccccccccc
+0x3a5a00 20008052
+0x39cb30 601240f9000840f9a00000b4080040f9082940f900013fd68000003761008052050000141f2003d5
+"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 TITLE="BMPCC OG HDMI Menu"
@@ -112,11 +119,13 @@ do_prepare() { # install | revert
     save_stock
     local sbin splug; sbin="$(stock_bin_src)" || exit 1; splug="$(stock_plug_src)" || exit 1
 
-    # Patched updater: copy of the stock file, 2 x 6-8 bytes changed, hash checked, then signed ad-hoc.
-    local tmp="$DATA/libLegacyCameraPlugin.patched.dylib"
+    # Patched updater: copy of the stock file, 4 small edits, hash checked, then signed ad-hoc.
+    local tmp="$DATA/libLegacyCameraPlugin.patched.dylib" off hex
     cp "$splug" "$tmp" || die "copy failed"
-    printf '\x31\xc0\xc3\x90\x90\x90' | dd of="$tmp" bs=1 seek=$X86_OFF conv=notrunc 2>/dev/null
-    printf '\x00\x00\x80\x52\xc0\x03\x5f\xd6' | dd of="$tmp" bs=1 seek=$ARM_OFF conv=notrunc 2>/dev/null
+    while read -r off hex; do
+        [ -n "$off" ] || continue
+        printf "$(printf '%s' "$hex" | sed 's/../\\x&/g')" | dd of="$tmp" bs=1 seek=$((off)) conv=notrunc 2>/dev/null
+    done <<< "$PATCHES"
     check "$tmp" "$PATCHED_PLUG" "patched updater (before signing)"
     if [ -z "$HM_NO_CODESIGN" ]; then
         codesign --force --sign - "$tmp" >/dev/null 2>&1 || die "Could not sign the patched updater (codesign)."
@@ -246,7 +255,7 @@ dialog "A copy of Camera Setup opens next, with $target ready to flash.
 
 1. Select the Pocket and click Update Now.
 2. Do not touch the camera, cable or Mac. It takes about 15 minutes.
-3. 'Update Failed' right after 100% is expected. It comes from the updater patch, not the camera.
+3. At the end Camera Setup should say the update finished. 'Update Failed' means the camera did not come back with the new firmware: switch the camera off and on, and if it still does not start, run this installer again and choose 'Revert camera to stock firmware 2.1'.
 4. Quit Camera Setup (Cmd+Q). Camera Setup is then put back to normal (macOS asks for your password once more).
 5. If the camera does not restart, switch it off and on."
 
@@ -264,7 +273,7 @@ if echo "$out" | grep -q RESTORED; then
 
 Check the camera: connect an HDMI monitor and press MENU. The menu should fill the HDMI screen.
 
-If MENU still shows only on the camera, the flash did not finish: run this installer again."
+If MENU still shows only on the camera, the flash did not finish: run this installer again. If the camera does not start, run this installer again and choose 'Revert camera to stock firmware 2.1'."
     else
         dialog "Camera Setup is back to normal.
 

@@ -28,14 +28,28 @@ $Version = '1.1'
 # ---------------------------------------------------------------- constants
 $H = @{
     stockDll  = '73a3ea555395bc1cccee983a0dc0d964edfa4da4c50c32c2e58b992094ad69c8'  # Camera Setup 10.2
-    patchDll  = 'c6f1248d307da13952a944e742c8a507ae9431b9bb4672fa7984e6694503ebfe'
+    patchDll  = '3f981c3bb1dc7de53faf566f33e3cfce7bd64a3e943b4a1ed0dde61a98231216'  # updater patch v2
+    patchDll1 = 'c6f1248d307da13952a944e742c8a507ae9431b9bb4672fa7984e6694503ebfe'  # updater patch v1 (older)
     stockBin  = '652f9da909706cace1ca24b4eb14b7ce4504c2cabce5999ebc54ffc6dc7f162c'  # Pocket firmware 2.1
     modBin    = '4d09ee4b677aeec810e2fe95955ece68642f0e24bd093b3f2eb4f4c74446e85c'  # HDMI menu v1.0
 }
-# The only change to the updater: CameraFX2USBDevice::firmwareIsCurrent() returns false, so Update is offered.
-$DllPatchOffset = 0x8460
-$DllOld = [byte[]](0x40, 0x57, 0x48, 0x83, 0xEC, 0x20)   # push rdi; sub rsp,0x20
-$DllNew = [byte[]](0x31, 0xC0, 0xC3, 0x90, 0x90, 0x90)   # xor eax,eax; ret; nop x3
+function ConvertFrom-Hex([string]$s) { , [byte[]]($s -split '(..)' -ne '' | ForEach-Object { [Convert]::ToByte($_, 16) }) }
+# Updater patch v2 (same as tools/patch_updater.py). Entries: file offset, stock bytes, patched bytes.
+# 1. VisibleUSBCamera::firmwareUpdateAvailable answers "update available" -> Update is offered.
+# 2. CameraFirmwareUpdate::onDeviceReady (after the flash) asks the camera's own firmwareIsCurrent():
+#    current -> success; not current or no camera -> "Update Failed".
+$DllEdits = @(
+    @(0x10EAE, (ConvertFrom-Hex '7507'), (ConvertFrom-Hex '9090')),
+    @(0x15C03,
+      (ConvertFrom-Hex ('488b4b20488b01ff505884c0751c488b4b20e8c6bcffff488b4b18ba020000004883c4205be993040000' +
+                        '488b4b18ba030000004883c4205be980040000')),
+      (ConvertFrom-Hex ('488b4b20488b49104885c9741a488b01ff504884c07410488b4b20e8bdbcffffba02000000eb05' +
+                        'ba03000000488b4b184883c4205be983040000cccccc')))
+)
+# Updater patch v1 (v1.0 manual install): firmwareIsCurrent() returned false. Recognised and undone, never made.
+$DllEditsV1 = @(
+    , @(0x8460, [byte[]](0x40, 0x57, 0x48, 0x83, 0xEC, 0x20), [byte[]](0x31, 0xC0, 0xC3, 0x90, 0x90, 0x90))
+)
 
 $CamPlugins = Join-Path $CamDir 'AdminUtility\PlugIns\Cameras'
 $DstDll     = Join-Path $CamPlugins 'LegacyCameraPlugin.dll'
@@ -88,7 +102,7 @@ function Get-CamSetupProcess {
 function Get-State {
     $dll = Get-Sha $DstDll; $bin = Get-Sha $DstBin
     [pscustomobject]@{
-        Dll = $(switch ($dll) { $H.stockDll { 'stock' } $H.patchDll { 'patched' } 'missing' { 'missing' } default { 'unknown' } })
+        Dll = $(switch ($dll) { $H.stockDll { 'stock' } $H.patchDll { 'patched' } $H.patchDll1 { 'patched' } 'missing' { 'missing' } default { 'unknown' } })
         Bin = $(switch ($bin) { $H.stockBin { 'stock' } $H.modBin { 'mod' } 'missing' { 'missing' } default { 'unknown' } })
         BinHash = $bin
         HaveStockBin = ((Get-Sha $BakBin) -eq $H.stockBin) -or ($bin -eq $H.stockBin)
@@ -119,14 +133,35 @@ function Save-StockCopies {
     }
 }
 
-# Stock updater bytes: from the backup, the installed stock file, or by undoing the 6-byte patch.
+# Write each edit's bytes (index 1 = stock, 2 = patched) into $b. With $expect, first check the bytes there.
+# $b is left untyped on purpose: a [byte[]] parameter would make a copy of an object[] and the edits would be lost.
+function Set-DllEdits($b, $edits, [int]$to, [int]$expect = 0) {
+    foreach ($e in $edits) {
+        $off = $e[0]
+        if ($expect) {
+            $want = $e[$expect]
+            for ($i = 0; $i -lt $want.Length; $i++) {
+                if ($b[$off + $i] -ne $want[$i]) { throw "Unexpected updater file contents. Nothing was changed." }
+            }
+        }
+        $new = $e[$to]
+        for ($i = 0; $i -lt $new.Length; $i++) { $b[$off + $i] = $new[$i] }
+    }
+}
+
+# Stock updater bytes: from the backup, the installed stock file, or by undoing a known patch (v2 or v1).
 function Get-StockDllBytes {
     foreach ($p in @($BakDll, $DstDll)) {
         if ((Get-Sha $p) -eq $H.stockDll) { return [IO.File]::ReadAllBytes($p) }
     }
-    if ((Get-Sha $DstDll) -eq $H.patchDll) {
+    $cur = Get-Sha $DstDll
+    # Plain assignments: "$undo = if ..." would unroll the one-entry v1 list.
+    $undo = $null
+    if ($cur -eq $H.patchDll) { $undo = $DllEdits }
+    if ($cur -eq $H.patchDll1) { $undo = $DllEditsV1 }
+    if ($undo) {
         $b = [IO.File]::ReadAllBytes($DstDll)
-        for ($i = 0; $i -lt $DllOld.Length; $i++) { $b[$DllPatchOffset + $i] = $DllOld[$i] }
+        Set-DllEdits $b $undo 1
         if ((Get-BytesSha $b) -eq $H.stockDll) { return $b }
     }
     throw "The stock Camera Setup updater file was not found. Reinstall Blackmagic Camera Setup 10.2, then run this again."
@@ -171,10 +206,7 @@ function Invoke-Prepare($what) {
     Save-StockCopies
     $stockBin = Get-StockBinPath      # needed for both: install restores it after the flash
     $dll = Get-StockDllBytes
-    for ($i = 0; $i -lt $DllOld.Length; $i++) {
-        if ($dll[$DllPatchOffset + $i] -ne $DllOld[$i]) { throw "Unexpected updater file contents. Nothing was changed." }
-        $dll[$DllPatchOffset + $i] = $DllNew[$i]
-    }
+    Set-DllEdits $dll $DllEdits 2 1
     Save-UnknownBin
     Write-FileChecked $dll $DstDll $H.patchDll 'patched updater'
     if ($what -eq 'install') { Copy-FileChecked $fw $DstBin $H.modBin 'HDMI menu firmware' }
@@ -328,7 +360,7 @@ function Start-Flash($what) {
     $steps.Text = "Camera Setup is opening with $target ready to flash.`n`n" +
         "1. In Camera Setup, select the Pocket and click Update Now.`n" +
         "2. Do not touch the camera, cable or PC. It takes about 15 minutes.`n" +
-        "3. 'Update Failed! Please check your connections' right after 100% is expected. It comes from the updater patch, not the camera.`n" +
+        "3. At the end Camera Setup should say the update finished. 'Update Failed' means the camera did not come back with the new firmware: close Camera Setup, switch the camera off and on, and if it still does not start, run this installer again and choose 'Revert camera to stock firmware 2.1'.`n" +
         "4. Close Camera Setup. This window then puts Camera Setup back to normal by itself.`n" +
         "5. If the camera does not restart, switch it off and on."
     $status.Text = 'Waiting for Camera Setup to be closed...'
@@ -344,7 +376,7 @@ function Complete-Flash {
     try {
         Invoke-Restore
         $msg = if ($what -eq 'install') {
-            "Camera Setup is back to normal.`n`nCheck the camera: connect an HDMI monitor and press MENU. The menu should fill the HDMI screen.`n`nIf MENU still shows only on the camera, the flash did not finish: run this installer again."
+            "Camera Setup is back to normal.`n`nCheck the camera: connect an HDMI monitor and press MENU. The menu should fill the HDMI screen.`n`nIf MENU still shows only on the camera, the flash did not finish: run this installer again. If the camera does not start, run this installer again and choose 'Revert camera to stock firmware 2.1'."
         } else {
             "Camera Setup is back to normal.`n`nCheck the camera: press MENU. The menu should show only on the camera's own screen again (stock firmware 2.1)."
         }

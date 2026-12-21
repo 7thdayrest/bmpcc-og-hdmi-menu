@@ -13,7 +13,9 @@ You need: Blackmagic Camera Setup 10.2 installed, the camera's mains adapter, a 
 3. Choose "Install HDMI menu" (or "Revert camera to stock firmware 2.1" to undo).
    Enter your Mac password when asked.
 4. A copy of Camera Setup opens. Select the Pocket, click Update Now, wait about 15 minutes.
-   "Update Failed" right after 100% is expected.
+   At the end Camera Setup should say the update finished. If it says "Update Failed",
+   switch the camera off and on; if it does not start or MENU is not on HDMI, run the
+   installer again and choose "Revert camera to stock firmware 2.1".
 5. Quit Camera Setup (Cmd+Q). Enter your password once more; Camera Setup is put back to normal.
 
 Undo at any time: run the installer again and choose "Revert camera to stock firmware 2.1".

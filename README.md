@@ -33,6 +33,7 @@ No coding, no Python, no copying files by hand. Both need Blackmagic Camera Setu
 - [Check it worked](#check-it-worked)
 - [Manual install (without the installer)](#manual-install-without-the-installer)
 - [Go back to stock manually](#go-back-to-stock-manually)
+- [If Camera Setup says "Update Failed"](#if-camera-setup-says-update-failed)
 - [If the camera does not start](#if-the-camera-does-not-start)
 - [File hashes](#file-hashes)
 - [FAQ](#faq)
@@ -68,6 +69,8 @@ status overlay, never the menu. With this mod:
 **Test status:** firmware tested on one camera (the author's BMPCC OG), Windows 11, Camera Setup 10.2.
 Menu shows on HDMI, large, with no visible pixelation. Longer testing is ongoing.
 Installers (v1.1): every install, revert and clean-up step was checked on copies of Camera Setup's files.
+The updater patch in v1.1 (success message after a good flash instead of "Update Failed") is not yet
+confirmed on a real flash.
 The Mac installer could not be run on a Mac: please report how it goes on the
 [Issues page](https://github.com/7thdayrest/bmpcc-og-hdmi-menu/issues).
 
@@ -124,8 +127,8 @@ to the computer (on a desktop PC, a port on the back; no hub). Camera switched o
    click **More info > Run anyway**. Click **Yes** when Windows asks for permission.
 3. Click **Install HDMI menu**, read the checklist, click **OK**.
 4. Camera Setup opens. Select the Pocket and click **Update Now**. Do not touch anything for about 15 minutes.
-5. **"Update Failed! Please check your connections" right after 100% is expected.** It comes from the
-   updater patch, not from the camera.
+5. **At the end Camera Setup should say the update finished.** If it says **"Update Failed"**, the camera did
+   not come back with the new firmware: see [If Camera Setup says "Update Failed"](#if-camera-setup-says-update-failed).
 6. **Close Camera Setup.** The installer puts Camera Setup back to normal by itself and tells you when done.
 7. If the camera does not restart by itself, switch it off and on.
 
@@ -136,7 +139,8 @@ to the computer (on a desktop PC, a port on the back; no hub). Camera switched o
    then confirm. (Older macOS: right-click the file and choose **Open**.)
 3. Choose **Install HDMI menu**, read the checklist, enter your Mac password.
 4. A copy of Camera Setup opens. Select the Pocket and click **Update Now**. Wait about 15 minutes.
-   "Update Failed" right after 100% is expected.
+   Camera Setup should say the update finished ("Update Failed": see
+   [below](#if-camera-setup-says-update-failed)).
 5. **Quit Camera Setup** (Cmd+Q) and enter your password once more. Camera Setup is put back to normal.
 
 The installer checks every file by its SHA-256 hash, keeps stock copies of Camera Setup's files (Windows:
@@ -146,7 +150,7 @@ community build), it keeps a copy there first.
 
 ## Undo: revert to stock 2.1
 Run the installer again and choose **Revert camera to stock firmware 2.1**. The steps are the same as
-installing: Camera Setup opens, **Update Now**, about 15 minutes, "Update Failed" at the end is expected,
+installing: Camera Setup opens, **Update Now**, about 15 minutes, Camera Setup says the update finished,
 close Camera Setup. The camera is then on Blackmagic's stock firmware 2.1 and Camera Setup is back to normal.
 
 If the installer window was closed during a flash, run it again: it offers **Put Camera Setup back to normal**.
@@ -175,12 +179,12 @@ Windows only. Needs **Python 3** from [python.org](https://www.python.org/downlo
    mkdir patched
    python tools\patch_updater.py "C:\Program Files (x86)\Blackmagic Design\Blackmagic Camera Setup\AdminUtility\PlugIns\Cameras\LegacyCameraPlugin.dll" patched\LegacyCameraPlugin.dll
    ```
-   It must print `sha256 c6f1248d307da139...`. If it says "Refusing", your Camera Setup is not version 10.2:
+   It must print `sha256 3f981c3bb1dc7de5...`. If it says "Refusing", your Camera Setup is not version 10.2:
    stop here.
 
    *Why:* the mod keeps the stock version number, so normal Camera Setup thinks the camera is up to date and
-   never shows the update button. The patch only skips that check. Side effect: Camera Setup says
-   "Update Failed" at the end of every flash, even when the flash worked.
+   never shows the update button. The patch always offers the update. After the flash it still asks the
+   camera for its firmware version, so "Update Failed" means the camera did not come back with the new firmware.
 
 5. **Put the patched updater in place.** Copy `patched\LegacyCameraPlugin.dll` into the Camera Setup folder
    and choose **Replace**. Windows asks for administrator permission: allow it.
@@ -194,9 +198,9 @@ Windows only. Needs **Python 3** from [python.org](https://www.python.org/downlo
 8. **Flash.** Open Camera Setup, select the Pocket and click **Update Now**. Do not touch the camera, the cable
    or the PC until it finishes. It takes about 15 minutes; the bar goes to 100%.
 
-9. **"Update Failed! Please check your connections" right after 100% is expected.** It comes from the patched
-   updater (manual install step 4), not from the camera. Close Camera Setup. If the camera does not restart by itself,
-   switch it off and on.
+9. **At the end Camera Setup should say the update finished.** Close Camera Setup. If the camera does not
+   restart by itself, switch it off and on. If Camera Setup says **"Update Failed"**, see
+   [If Camera Setup says "Update Failed"](#if-camera-setup-says-update-failed).
 
 10. **Optional: put the stock updater back.** This makes Camera Setup work normally again. Copy both files from your
     backup into their folders (DLL to the Camera Setup folder, `data-bd73.bin` to Resources). Keep the
@@ -222,10 +226,22 @@ This removes the mod and puts Blackmagic's stock firmware 2.1 back.
    Its hash must be `652F9DA909706CACE1CA24B4EB14B7CE4504C2CABCE5999EBC54FFC6DC7F162C`.
    No backup? Reinstall Camera Setup 10.2, which puts the stock file back, then do step 2 again.
 4. **Flash** exactly as in manual install steps 7 to 9 (mains power, SD card out, direct USB, Update Now, about
-   15 minutes, "Update Failed" at the end is expected).
+   15 minutes, Camera Setup says the update finished).
 5. **Check:** press MENU. The menu shows only on the camera's screen again. The camera is on stock 2.1.
 6. **Put the stock updater back:** copy `LegacyCameraPlugin.dll` from your backup into the Camera Setup folder
    (Replace), or reinstall Camera Setup 10.2.
+
+## If Camera Setup says "Update Failed"
+After the flash, Camera Setup asks the camera which firmware it runs. "Update Failed! Please check your
+connections" means the camera did not answer with the new firmware.
+1. Close Camera Setup. Switch the camera off and on.
+2. If the camera starts and MENU shows on HDMI, the flash worked. Please report it on the Issues page.
+3. If the camera does not start, or MENU still shows only on the camera's screen: run the installer again and
+   choose **Revert camera to stock firmware 2.1** (see also [If the camera does not start](#if-the-camera-does-not-start)).
+
+The first updater patch (v1.0 manual install, patched updater hash `c6f1248d...`) always made Camera Setup
+say "Update Failed", even when the flash worked. The current patch checks for real.
+It has not yet been confirmed on a real flash: until then, trust the camera over the message.
 
 ## If the camera does not start
 If the camera's screen stays dark after a flash:
@@ -248,7 +264,7 @@ SHA-256:
 | `bd73_21_HDMIMENU.bin` (this mod) | `4d09ee4b677aeec810e2fe95955ece68642f0e24bd093b3f2eb4f4c74446e85c` |
 | `data-bd73.bin` stock 2.1 (Camera Setup 10.2) | `652f9da909706cace1ca24b4eb14b7ce4504c2cabce5999ebc54ffc6dc7f162c` |
 | `LegacyCameraPlugin.dll` stock (Camera Setup 10.2) | `73a3ea555395bc1cccee983a0dc0d964edfa4da4c50c32c2e58b992094ad69c8` |
-| `LegacyCameraPlugin.dll` patched by `patch_updater.py` | `c6f1248d307da13952a944e742c8a507ae9431b9bb4672fa7984e6694503ebfe` |
+| `LegacyCameraPlugin.dll` patched by `patch_updater.py` | `3f981c3bb1dc7de53faf566f33e3cfce7bd64a3e943b4a1ed0dde61a98231216` |
 
 ## FAQ
 **Does it work on a Mac?** There is a Mac installer, but it has not been tried on a real Mac yet. The firmware
@@ -265,9 +281,10 @@ than the original Pocket.
 
 **Is the SD card fix included?** No. This build is stock 2.1 plus the HDMI menu only.
 
-**Why does Camera Setup say "Update Failed"?** The patched updater skips the version check so it can offer
-the update. The same check runs again after the flash and reports a failure. Check the result on the camera
-instead (see [Check it worked](#check-it-worked)).
+**Why did Camera Setup always say "Update Failed" before?** The first updater patch skipped the version check
+so it could offer the update, and the same check ran again after the flash and reported a failure. The current
+patch keeps the real check after the flash, so a good flash should now show success. See
+[If Camera Setup says "Update Failed"](#if-camera-setup-says-update-failed).
 
 **Can I build the firmware myself instead of downloading it?** Yes. See [How it works](#how-it-works).
 
