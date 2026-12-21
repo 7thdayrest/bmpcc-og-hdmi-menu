@@ -264,8 +264,8 @@ if (-not $isAdmin -and -not $Snapshot) {
 }
 
 # ---------------------------------------------------------------- window
-# Look: camera-tape labels, the way a camera assistant labels gear (direction contract in
-# .impeccable/surfaces/). Tape on labels only; every control is a normal Windows button.
+# Look: square label strips, the way a camera assistant labels gear (direction contract in
+# .impeccable/surfaces/). Labels are plain rectangles; every control is a normal Windows button.
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
@@ -308,50 +308,21 @@ function Measure-TextHeight($text, $font, [int]$width) {
     [System.Windows.Forms.TextRenderer]::MeasureText($text, $font, (New-Object System.Drawing.Size($width, 0)), $flags).Height
 }
 
-# ---- drawing: a strip of paper tape, torn by hand at both ends
-# A small stable number per label, so each strip of tape is torn and stuck on a little differently.
-function Get-LabelSeed([string]$text) { $n = 7; foreach ($ch in $text.ToCharArray()) { $n = ($n * 31 + [int]$ch) % 9973 }; $n }
-function Get-TapeAngle([string]$text) { -0.5 - ((Get-LabelSeed $text) % 8) / 10 }
-function New-TapePath([float]$w, [float]$ht, [int]$seed = 0) {
-    $t = [float]((1.5 + ($seed % 3) * 0.6) * $Px)
-    $a = 0.2 + ($seed % 5) * 0.04; $b = 0.5 + (($seed -shr 3) % 4) * 0.04; $c = 0.75 + (($seed -shr 5) % 4) * 0.04
-    $p = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $p.AddPolygon([System.Drawing.PointF[]]@(
-        (New-Object System.Drawing.PointF(0, 0)), (New-Object System.Drawing.PointF($w, 0)),
-        (New-Object System.Drawing.PointF(($w - $t), ($ht * $a))), (New-Object System.Drawing.PointF($w, ($ht * $b))),
-        (New-Object System.Drawing.PointF(($w - $t), ($ht * $c))), (New-Object System.Drawing.PointF($w, $ht)),
-        (New-Object System.Drawing.PointF(0, $ht)), (New-Object System.Drawing.PointF($t, ($ht * (1.05 - $a)))),
-        (New-Object System.Drawing.PointF(0, ($ht * (1 - $b)))), (New-Object System.Drawing.PointF($t, ($ht * (1 - $c))))))
-    $p
-}
-# Soft drop shadow: a few offset fills fading out (no hard edge).
-function Fill-TapeShadow($g, $path) {
-    foreach ($k in @(@(0.6, 26), @(1.2, 16), @(2.0, 8))) {
-        $br = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb($k[1], 0, 0, 0))
-        $g.TranslateTransform(0, $k[0] * $Px); $g.FillPath($br, $path); $g.TranslateTransform(0, -$k[0] * $Px)
-        $br.Dispose()
-    }
-}
+# ---- drawing
 function Initialize-Graphics($g) {
     $g.SmoothingMode = 'AntiAlias'
     $g.TextRenderingHint = 'AntiAliasGridFit'
 }
-# Draws one tape label; returns its unrotated size. $w = 0 sizes the tape to its text.
-function Draw-Tape($g, [string]$text, $font, [float]$x, [float]$y, $fill, $ink, [float]$angle = 99, [float]$w = 0) {
-    if ($angle -eq 99) { $angle = Get-TapeAngle $text }
+# Draws one label strip; returns its size. $w = 0 sizes the strip to its text.
+function Draw-Label($g, [string]$text, $font, [float]$x, [float]$y, $fill, $ink, [float]$w = 0) {
     $sf = [System.Drawing.StringFormat]::GenericTypographic
     $sz = $g.MeasureString($text, $font, 2000, $sf)
     $padX = 10 * $Px; $padY = 4 * $Px
     if ($w -le 0) { $w = $sz.Width + 2 * $padX }
     $ht = $sz.Height + 2 * $padY
-    $state = $g.Save()
-    $g.TranslateTransform($x, $y); $g.RotateTransform($angle)
-    $path = New-TapePath $w $ht (Get-LabelSeed $text)
-    Fill-TapeShadow $g $path
-    $b = New-Object System.Drawing.SolidBrush($fill); $g.FillPath($b, $path)
-    $tb = New-Object System.Drawing.SolidBrush($ink); $g.DrawString($text, $font, $tb, $padX, $padY, $sf)
-    $g.Restore($state)
-    $b.Dispose(); $tb.Dispose(); $path.Dispose()
+    $b = New-Object System.Drawing.SolidBrush($fill); $g.FillRectangle($b, $x, $y, $w, $ht)
+    $tb = New-Object System.Drawing.SolidBrush($ink); $g.DrawString($text, $font, $tb, ($x + $padX), ($y + $padY), $sf)
+    $b.Dispose(); $tb.Dispose()
     New-Object System.Drawing.SizeF($w, $ht)
 }
 function Draw-Tick($g, $color, [float]$x, [float]$y, [float]$s) {
@@ -388,10 +359,8 @@ $form.AutoScroll = $true
 $iconBmp = New-Object System.Drawing.Bitmap(32, 32)
 $ig = [System.Drawing.Graphics]::FromImage($iconBmp); $ig.SmoothingMode = 'AntiAlias'
 $ip = New-RoundRect 0 0 31 31 6; $ib = New-Object System.Drawing.SolidBrush($Col.Lid); $ig.FillPath($ib, $ip)
-$ig.TranslateTransform(4, 18); $ig.RotateTransform(-14)
-$savedPx = $Px; $Px = 1; $tp = New-TapePath 26 10 5; $Px = $savedPx
-$yb = New-Object System.Drawing.SolidBrush($Col.Yellow); $ig.FillPath($yb, $tp)
-$ig.Dispose(); $ib.Dispose(); $yb.Dispose(); $ip.Dispose(); $tp.Dispose()
+$yb = New-Object System.Drawing.SolidBrush($Col.Yellow); $ig.FillRectangle($yb, 5, 11, 22, 10)
+$ig.Dispose(); $ib.Dispose(); $yb.Dispose(); $ip.Dispose()
 $form.Icon = [System.Drawing.Icon]::FromHandle($iconBmp.GetHicon())
 
 function New-Box($paint) {
@@ -437,9 +406,9 @@ function Set-ButtonOn($b, [bool]$on) {
 $lid = New-Box {
     param($s, $e)
     $g = $e.Graphics; Initialize-Graphics $g
-    [void](Draw-Tape $g 'BMPCC OG HDMI MENU' $Fnt.TapeBig (Get-Px $Pad) (Get-Px 24) $Col.Tape $Col.Ink -1.2)
+    [void](Draw-Label $g 'BMPCC OG HDMI MENU' $Fnt.TapeBig (Get-Px $Pad) (Get-Px 24) $Col.Tape $Col.Ink)
     $vt = "INSTALLER V$Version"; $vw = $g.MeasureString($vt, $Fnt.Tape, 2000, [System.Drawing.StringFormat]::GenericTypographic).Width + 20 * $Px
-    [void](Draw-Tape $g $vt $Fnt.Tape ($s.Width - (Get-Px $Pad) - $vw) (Get-Px 30) $Col.Tape $Col.Ink 1.0)
+    [void](Draw-Label $g $vt $Fnt.Tape ($s.Width - (Get-Px $Pad) - $vw) (Get-Px 30) $Col.Tape $Col.Ink)
     $r = New-Object System.Drawing.Rectangle((Get-Px $Pad), (Get-Px 72), (Get-Px $Inner), (Get-Px 36))
     [System.Windows.Forms.TextRenderer]::DrawText($g, 'For the original Blackmagic Pocket Cinema Camera (2013) only. Unofficial: not made or supported by Blackmagic Design.', $Fnt.Small, $r, $Col.LidText, [System.Windows.Forms.TextFormatFlags]'WordBreak,NoPadding')
 }
@@ -450,7 +419,7 @@ $notice = New-Box {
     param($s, $e)
     $g = $e.Graphics; Initialize-Graphics $g
     Draw-CaseFrame $g $s $NoticeEdge[$s.Tag.Kind]
-    [void](Draw-Tape $g $s.Tag.Label $Fnt.Tape (Get-Px 14) (Get-Px 13) $Col.Ink $Col.Tape)
+    [void](Draw-Label $g $s.Tag.Label $Fnt.Tape (Get-Px 14) (Get-Px 13) $Col.Ink $Col.Tape)
 }
 $notice.BackColor = $Col.Case
 $noticeText = New-Text $notice $Fnt.Body $Col.Ink $Col.Case
@@ -462,7 +431,7 @@ $casePaint = {
     param($s, $e)
     $g = $e.Graphics; Initialize-Graphics $g
     Draw-CaseFrame $g $s $Col.Line
-    [void](Draw-Tape $g $s.Tag.Label $Fnt.Tape (Get-Px 14) (Get-Px 14) $Col.Ink $Col.Tape)
+    [void](Draw-Label $g $s.Tag.Label $Fnt.Tape (Get-Px 14) (Get-Px 14) $Col.Ink $Col.Tape)
     $y = 52
     foreach ($row in $s.Tag.Rows) {
         $x = 16
@@ -517,10 +486,8 @@ $track = New-Box {
             }
             default {
                 $fill = if ($st -eq 'now') { $Col.Yellow } else { $Col.Tape }
-                $path = New-TapePath $w $ht (17 * ($i + 3))
-                Fill-TapeShadow $g $path
-                $b = New-Object System.Drawing.SolidBrush($fill); $g.FillPath($b, $path)
-                $b.Dispose(); $path.Dispose()
+                $b = New-Object System.Drawing.SolidBrush($fill); $g.FillRectangle($b, 0, 0, $w, $ht)
+                $b.Dispose()
                 if ($st -eq 'done') { Draw-Tick $g $Col.Green ($w - 24 * $Px) (14 * $Px) (12 * $Px) }
             }
         }
@@ -543,7 +510,7 @@ $bigCase = New-Box {
     param($s, $e)
     $g = $e.Graphics; Initialize-Graphics $g
     Draw-CaseFrame $g $s $Col.Line
-    [void](Draw-Tape $g $s.Tag.Label $Fnt.Tape (Get-Px 14) (Get-Px 14) $Col.Ink $Col.Tape)
+    [void](Draw-Label $g $s.Tag.Label $Fnt.Tape (Get-Px 14) (Get-Px 14) $Col.Ink $Col.Tape)
     if ($s.Tag.Rule) {
         $pen = New-Object System.Drawing.Pen($Col.Line, [float]$Px)
         $g.DrawLine($pen, (Get-Px 16), (Get-Px $s.Tag.Rule), ($s.Width - (Get-Px 16)), (Get-Px $s.Tag.Rule)); $pen.Dispose()

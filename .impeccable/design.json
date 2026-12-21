@@ -290,13 +290,7 @@
         "purpose": "Row captions, step sub-lines, hint, lid unofficial line."
       }
     },
-    "shadows": [
-      {
-        "name": "tape-lift",
-        "value": "three fills of the tape shape offset 0.6/1.2/2.0px down at rgba(0,0,0,26/255), rgba(0,0,0,16/255), rgba(0,0,0,8/255)",
-        "purpose": "Soft drop under tape strips and live/done step tapes only; cases, notices and buttons stay flat."
-      }
-    ],
+    "shadows": [],
     "motion": [],
     "breakpoints": [
       {
@@ -328,7 +322,7 @@
       "refersTo": "tape-black",
       "description": "Hand-torn black paper tape that labels a case, notice or big case; slightly tilted, soft shadow.",
       "html": "<span class=\"ds-tape\">THIS PC</span> <span class=\"ds-tape ds-tape-white\">BMPCC OG HDMI MENU</span>",
-      "css": ".ds-tape { display: inline-block; background: #1E2024; color: #F4F2EA; padding: 4px 10px; font: 600 10.5pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif; text-transform: uppercase; transform: rotate(-0.8deg); clip-path: polygon(0 0,100% 0,calc(100% - 2px) 22%,100% 52%,calc(100% - 2px) 78%,100% 100%,0 100%,2px 85%,0 48%,2px 20%); filter: drop-shadow(0 0.6px 0 rgba(0,0,0,.1)) drop-shadow(0 1.2px 0 rgba(0,0,0,.06)) drop-shadow(0 2px 0 rgba(0,0,0,.03)); } .ds-tape-white { background: #F4F2EA; color: #1E2024; font-size: 17pt; transform: rotate(-1.2deg); }"
+      "css": ".ds-tape { display: inline-block; background: #1E2024; color: #F4F2EA; padding: 4px 10px; font: 600 10.5pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif; text-transform: uppercase;  } .ds-tape-white { background: #F4F2EA; color: #1E2024; font-size: 17pt; }"
     },
     {
       "name": "Case",
@@ -336,7 +330,7 @@
       "refersTo": "case",
       "description": "White case with hairline edge and a black tape label; rows are a muted caption over a semibold value.",
       "html": "<div class=\"ds-case\"><span class=\"ds-case-tape\">THIS PC</span><div class=\"ds-case-cap\">Camera Setup</div><div class=\"ds-case-val ds-ok\">&#10003; 10.2 found, normal</div><div class=\"ds-case-cap\">During a flash</div><div class=\"ds-case-val\">Patch added, then removed</div></div>",
-      "css": ".ds-case { background: #FFFFFF; border: 1px solid #D6D4CC; border-radius: 6px; padding: 14px 16px 16px; width: 275px; font: 10pt 'Segoe UI', sans-serif; color: #1E2024; } .ds-case-tape { display: inline-block; margin-bottom: 12px; background: #1E2024; color: #F4F2EA; padding: 4px 10px; font: 600 10.5pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif; transform: rotate(-0.8deg); clip-path: polygon(0 0,100% 0,calc(100% - 2px) 22%,100% 52%,calc(100% - 2px) 78%,100% 100%,0 100%,2px 85%,0 48%,2px 20%); filter: drop-shadow(0 0.6px 0 rgba(0,0,0,.1)) drop-shadow(0 1.2px 0 rgba(0,0,0,.06)) drop-shadow(0 2px 0 rgba(0,0,0,.03)); } .ds-case-cap { color: #5F5E58; font-size: 9pt; margin-top: 8px; } .ds-case-val { font: 600 10pt 'Segoe UI Semibold', 'Segoe UI', sans-serif; margin-top: 2px; } .ds-ok { color: #2F7A4C; }"
+      "css": ".ds-case { background: #FFFFFF; border: 1px solid #D6D4CC; border-radius: 6px; padding: 14px 16px 16px; width: 275px; font: 10pt 'Segoe UI', sans-serif; color: #1E2024; } .ds-case-tape { display: inline-block; margin-bottom: 12px; background: #1E2024; color: #F4F2EA; padding: 4px 10px; font: 600 10.5pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif;  } .ds-case-cap { color: #5F5E58; font-size: 9pt; margin-top: 8px; } .ds-case-val { font: 600 10pt 'Segoe UI Semibold', 'Segoe UI', sans-serif; margin-top: 2px; } .ds-ok { color: #2F7A4C; }"
     },
     {
       "name": "Notice",
@@ -344,7 +338,7 @@
       "refersTo": "case",
       "description": "White case with a kind-coloured edge (warn = case black, ok = green, bad = red) that replaces the cases row; at most one primary fix.",
       "html": "<div class=\"ds-notice\"><span class=\"ds-notice-tape\">CAMERA SETUP IS STILL PATCHED</span><p>Removing it only changes files on this PC: your camera keeps the firmware it has now.</p><button class=\"ds-notice-fix\">REMOVE PATCH NOW</button></div>",
-      "css": ".ds-notice { background: #FFFFFF; border: 1px solid #1E2024; border-radius: 6px; padding: 13px 15px 16px; max-width: 564px; font: 10pt 'Segoe UI', sans-serif; color: #1E2024; } .ds-notice p { margin: 12px 0 14px; } .ds-notice-tape { display: inline-block; background: #1E2024; color: #F4F2EA; padding: 4px 10px; font: 600 10.5pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif; transform: rotate(-0.8deg); clip-path: polygon(0 0,100% 0,calc(100% - 2px) 22%,100% 52%,calc(100% - 2px) 78%,100% 100%,0 100%,2px 85%,0 48%,2px 20%); filter: drop-shadow(0 0.6px 0 rgba(0,0,0,.1)) drop-shadow(0 1.2px 0 rgba(0,0,0,.06)) drop-shadow(0 2px 0 rgba(0,0,0,.03)); } .ds-notice-fix { background: #F2C230; color: #1E2024; border: 0; border-radius: 0; width: 240px; height: 44px; font: 600 13pt 'Bahnschrift SemiBold', 'Segoe UI Semibold', sans-serif; cursor: pointer; } .ds-notice-fix:hover { background: #E6B41E; } .ds-notice-fix:active { background: #D4A412; } .ds-notice-fix:focus-visible { outline: 1px dotted #1E2024; outline-offset: -5px; }"
+      "css": ".ds-notice { background: #FFFFFF; border: 1px solid #1E2024; border-radius: 6px; padding: 13px 15px 16px; max-width: 564px; font: 10pt 'Segoe UI', sans-serif; color: #1E2024; } .ds-notice p { margin: 12px 0 14px; } .ds-notice-tape { display: inline-block; background: #1E2024; color: #F4F2EA; padding: 4px 10px; font: 600 10.5pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif;  } .ds-notice-fix { background: #F2C230; color: #1E2024; border: 0; border-radius: 0; width: 240px; height: 44px; font: 600 13pt 'Bahnschrift SemiBold', 'Segoe UI Semibold', sans-serif; cursor: pointer; } .ds-notice-fix:hover { background: #E6B41E; } .ds-notice-fix:active { background: #D4A412; } .ds-notice-fix:focus-visible { outline: 1px dotted #1E2024; outline-offset: -5px; }"
     },
     {
       "name": "Step Track",
@@ -352,7 +346,7 @@
       "refersTo": "step-now",
       "description": "Three tapes: done (white tape, green tick), now (yellow tape), to come (dashed outline). Steps 1 and 3 are the installer's, step 2 is the user's.",
       "html": "<div class=\"ds-track\"><div class=\"ds-step ds-done\"><b>1  ADD PATCH</b><small>installer, a few seconds</small><i>&#10003;</i></div><div class=\"ds-step ds-now\"><b>2  FLASH CAMERA</b><small>you, 6 of about 15 min</small></div><div class=\"ds-step ds-todo\"><b>3  REMOVE PATCH</b><small>installer, a few seconds</small></div></div>",
-      "css": ".ds-track { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 564px; background: #ECEBE6; padding: 4px 0; } .ds-step { position: relative; height: 45px; padding: 7px 11px; box-sizing: border-box; color: #1E2024; } .ds-step b { display: block; font: 600 11pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif; } .ds-step small { font: 9pt 'Segoe UI', sans-serif; } .ds-step i { position: absolute; right: 12px; top: 10px; color: #2F7A4C; font-style: normal; font-weight: 700; } .ds-done { background: #F4F2EA; clip-path: polygon(0 0,100% 0,calc(100% - 2px) 22%,100% 52%,calc(100% - 2px) 78%,100% 100%,0 100%,2px 85%,0 48%,2px 20%); filter: drop-shadow(0 0.6px 0 rgba(0,0,0,.1)) drop-shadow(0 1.2px 0 rgba(0,0,0,.06)) drop-shadow(0 2px 0 rgba(0,0,0,.03)); } .ds-now { background: #F2C230; clip-path: polygon(0 0,100% 0,calc(100% - 2px) 22%,100% 52%,calc(100% - 2px) 78%,100% 100%,0 100%,2px 85%,0 48%,2px 20%); filter: drop-shadow(0 0.6px 0 rgba(0,0,0,.1)) drop-shadow(0 1.2px 0 rgba(0,0,0,.06)) drop-shadow(0 2px 0 rgba(0,0,0,.03)); } .ds-todo { border: 1.5px dashed #A9A79F; color: #5F5E58; }"
+      "css": ".ds-track { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 564px; background: #ECEBE6; padding: 4px 0; } .ds-step { position: relative; height: 45px; padding: 7px 11px; box-sizing: border-box; color: #1E2024; } .ds-step b { display: block; font: 600 11pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif; } .ds-step small { font: 9pt 'Segoe UI', sans-serif; } .ds-step i { position: absolute; right: 12px; top: 10px; color: #2F7A4C; font-style: normal; font-weight: 700; } .ds-done { background: #F4F2EA;  } .ds-now { background: #F2C230;  } .ds-todo { border: 1.5px dashed #A9A79F; color: #5F5E58; }"
     },
     {
       "name": "Lid",
@@ -360,15 +354,15 @@
       "refersTo": "lid",
       "description": "Case-black top band: product name and version on white tape, unofficial line in lid grey.",
       "html": "<header class=\"ds-lid\"><span class=\"ds-lid-name\">BMPCC OG HDMI MENU</span><span class=\"ds-lid-ver\">INSTALLER V1.1</span><p>For the original Blackmagic Pocket Cinema Camera (2013) only. Unofficial: not made or supported by Blackmagic Design.</p></header>",
-      "css": ".ds-lid { background: #1E2024; padding: 24px 28px 14px; width: 620px; box-sizing: border-box; position: relative; } .ds-lid-name, .ds-lid-ver { display: inline-block; background: #F4F2EA; color: #1E2024; padding: 4px 10px; font: 600 17pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif; transform: rotate(-1.2deg); clip-path: polygon(0 0,100% 0,calc(100% - 2px) 22%,100% 52%,calc(100% - 2px) 78%,100% 100%,0 100%,2px 85%,0 48%,2px 20%); filter: drop-shadow(0 0.6px 0 rgba(0,0,0,.1)) drop-shadow(0 1.2px 0 rgba(0,0,0,.06)) drop-shadow(0 2px 0 rgba(0,0,0,.03)); } .ds-lid-ver { position: absolute; right: 28px; top: 30px; font-size: 10.5pt; transform: rotate(1deg); } .ds-lid p { color: #B9B7B0; font: 9pt 'Segoe UI', sans-serif; margin: 14px 0 0; }"
+      "css": ".ds-lid { background: #1E2024; padding: 24px 28px 14px; width: 620px; box-sizing: border-box; position: relative; } .ds-lid-name, .ds-lid-ver { display: inline-block; background: #F4F2EA; color: #1E2024; padding: 4px 10px; font: 600 17pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif;  } .ds-lid-ver { position: absolute; right: 28px; top: 30px; font-size: 10.5pt; } .ds-lid p { color: #B9B7B0; font: 9pt 'Segoe UI', sans-serif; margin: 14px 0 0; }"
     }
   ],
   "narrative": {
     "northStar": "The Camera Case",
-    "overview": "The installer is a camera case opened on a bench. A case-black lid band carries the product name on a strip of white paper tape; below it, on a warm grey work ground, white cases hold the facts, each labelled the way a camera assistant labels gear: a strip of hand-torn tape, slightly crooked, saying exactly what is inside. One strip of gaffer yellow marks what to do now. Everything else is a plain Windows control.\n\nThe window is narrow (620px logical), single-column and calm. Each view has one dominant panel and one yellow thing. What happens to THIS PC and what happens to the CAMERA are always shown apart, because the user is flashing firmware on a camera they care about and must never confuse the two. The three-step track (installer, user, installer) is visible in every view so the user always knows whose turn it is.\n\nScope: this system covers the Windows installer window only, drawn with WinForms and System.Drawing from a single PowerShell script. Layout values are 96-dpi logical pixels scaled by the screen DPI; font sizes are points and scale on their own.",
+    "overview": "The installer is a camera case opened on a bench. A case-black lid band carries the product name on a strip of white paper tape; below it, on a warm grey work ground, white cases hold the facts, each labelled the way a camera assistant labels gear: a straight, square-cornered strip of tape saying exactly what is inside. One strip of gaffer yellow marks what to do now. Everything else is a plain Windows control.\n\nThe window is narrow (620px logical), single-column and calm. Each view has one dominant panel and one yellow thing. What happens to THIS PC and what happens to the CAMERA are always shown apart, because the user is flashing firmware on a camera they care about and must never confuse the two. The three-step track (installer, user, installer) is visible in every view so the user always knows whose turn it is.\n\nScope: this system covers the Windows installer window only, drawn with WinForms and System.Drawing from a single PowerShell script. Layout values are 96-dpi logical pixels scaled by the screen DPI; font sizes are points and scale on their own.",
     "keyCharacteristics": [
       "Case-black lid band, warm grey ground, white cases with a hairline edge.",
-      "Tape labels in Bahnschrift SemiBold Condensed caps, torn at both ends, tilted under a degree and a half.",
+      "Tape labels in Bahnschrift SemiBold Condensed caps on flat, square-cornered rectangular strips, level and unshadowed.",
       "Exactly one gaffer-yellow element per view: the primary action, or the live step while flashing.",
       "Green only for verified-good, red only for faults; yellow never warns.",
       "Native flat buttons and Segoe UI body text; tape is for labels, never for controls."
@@ -405,8 +399,8 @@
         "section": "layout"
       },
       {
-        "name": "The Only Tape Lifts Rule",
-        "body": "Shadows belong to tape strips and live/done step tapes. Cases, notices and buttons stay flat.",
+        "name": "The Fully Flat Rule",
+        "body": "Nothing casts a shadow: not cases, notices, buttons, label strips or step strips.",
         "section": "elevation"
       }
     ],
@@ -423,7 +417,7 @@
       "**Don't** use yellow for a warning, a status or decoration.",
       "**Don't** put tape on buttons or other controls; tape is for labels.",
       "**Don't** show a notice and the two cases at the same time.",
-      "**Don't** add shadows to cases, notices or buttons, or hard offset shadows anywhere.",
+      "**Don't** add shadows anywhere, or tear, tilt or round the label strips.",
       "**Don't** use green for anything not verified, or red for anything that is not a fault.",
       "**Don't** use Blackmagic logos or trade dress."
     ]

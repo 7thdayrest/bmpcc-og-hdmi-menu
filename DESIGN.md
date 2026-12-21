@@ -129,7 +129,7 @@ components:
 
 **Creative North Star: "The Camera Case"**
 
-The installer is a camera case opened on a bench. A case-black lid band carries the product name on a strip of white paper tape; below it, on a warm grey work ground, white cases hold the facts, each labelled the way a camera assistant labels gear: a strip of hand-torn tape, slightly crooked, saying exactly what is inside. One strip of gaffer yellow marks what to do now. Everything else is a plain Windows control.
+The installer is a camera case opened on a bench. A case-black lid band carries the product name on a strip of white paper tape; below it, on a warm grey work ground, white cases hold the facts, each labelled the way a camera assistant labels gear: a straight, square-cornered strip of tape saying exactly what is inside. One strip of gaffer yellow marks what to do now. Everything else is a plain Windows control.
 
 The window is narrow (620px logical), single-column and calm. Each view has one dominant panel and one yellow thing. What happens to THIS PC and what happens to the CAMERA are always shown apart, because the user is flashing firmware on a camera they care about and must never confuse the two. The three-step track (installer, user, installer) is visible in every view so the user always knows whose turn it is.
 
@@ -137,7 +137,7 @@ Scope: this system covers the Windows installer window only, drawn with WinForms
 
 **Key Characteristics:**
 - Case-black lid band, warm grey ground, white cases with a hairline edge.
-- Tape labels in Bahnschrift SemiBold Condensed caps, torn at both ends, tilted under a degree and a half.
+- Tape labels in Bahnschrift SemiBold Condensed caps on flat, square-cornered rectangular strips, level and unshadowed.
 - Exactly one gaffer-yellow element per view: the primary action, or the live step while flashing.
 - Green only for verified-good, red only for faults; yellow never warns.
 - Native flat buttons and Segoe UI body text; tape is for labels, never for controls.
@@ -206,14 +206,14 @@ Flash and done views: lid; 24px; step track at the top; 16px; one big case ownin
 
 ## Elevation & Depth
 
-Flat. Cases and buttons sit on the ground with a hairline and no shadow. The only depth is under tape: a soft three-layer drop (offsets 0.6/1.2/2.0px down at black alpha 26/16/8 of 255), enough to read as paper stuck on, never a hard offset.
+Fully flat. Cases, notices and buttons sit on the ground with a hairline or a fill and no shadow; label strips and step strips are flat fills. Separation comes from colour (white cases on the warm grey ground, black and white strips) and 1px edges only.
 
 ### Named Rules
-**The Only Tape Lifts Rule.** Shadows belong to tape strips and live/done step tapes. Cases, notices and buttons stay flat.
+**The Fully Flat Rule.** Nothing casts a shadow: not cases, notices, buttons, label strips or step strips.
 
 ## Shapes
 
-Cases and notices have gently rounded corners (6px) with a 1px edge. Buttons are square-cornered flat Windows buttons. Tape is a rectangle with both short ends torn in a zigzag (tear depth about 1.5-2.7px), each strip seeded from its text so every label is torn and tilted a little differently (between -0.5 and -1.2 degrees; the lid tapes are -1.2 and +1.0). To-come steps are a dashed 1.5px rectangle; a failed step is a solid red one. The window icon is a case-black rounded square with a strip of yellow tape.
+Cases and notices have gently rounded corners (6px) with a 1px edge. Buttons are square-cornered flat Windows buttons. Tape labels are plain square-cornered rectangles, level (no rotation), sized to their text. To-come steps are a dashed 1.5px rectangle; a failed step is a solid red one. The window icon is a case-black rounded square with a flat, level yellow rectangle across it.
 
 ## Components
 
@@ -236,7 +236,7 @@ Native, flat and calm; colour does the ranking.
 A white case whose edge colour carries its kind: warn = case black, ok = verified green, bad = fault red. Black tape title, Body text, and at most one primary fix button. It replaces the cases row; it never stacks with it.
 
 ### Tape Label (signature)
-Hand-torn paper tape: black tape (case-black fill, label-tape text) labels cases, notices and the big case; white tape (label-tape fill, case-black text) carries the product name and version on the lid. Padding 4px by 10px.
+Flat, square-cornered rectangular strips with no tilt and no shadow: black tape (case-black fill, label-tape text) labels cases, notices and the big case; white tape (label-tape fill, case-black text) carries the product name and version on the lid. Padding 4px by 10px.
 
 ### Step Track (signature)
 Three equal tapes, always "1 ADD PATCH / 2 FLASH CAMERA / 3 REMOVE PATCH" with a Small sub-line naming who does it and how long ("you, 6 of about 15 min"). States: to come = dashed outline, muted text; now = yellow tape; done = white tape with a green tick; fail = red outline, red text. Steps 1 and 3 are the installer's, step 2 is the user's.
@@ -259,6 +259,6 @@ Case-black band, 112px: white tape name at left, version tape at right, unoffici
 - **Don't** use yellow for a warning, a status or decoration.
 - **Don't** put tape on buttons or other controls; tape is for labels.
 - **Don't** show a notice and the two cases at the same time.
-- **Don't** add shadows to cases, notices or buttons, or hard offset shadows anywhere.
+- **Don't** add shadows anywhere, or tear, tilt or round the label strips.
 - **Don't** use green for anything not verified, or red for anything that is not a fault.
 - **Don't** use Blackmagic logos or trade dress.

@@ -18,7 +18,7 @@ Constraints: no downloads/extra files; self-elevating; -Snapshot renders PNG; DP
 THESIS: Every state is labelled the way a camera assistant labels gear, a strip of tape saying exactly what is
 inside. Refuses the stacked-button wizard where PC actions and camera actions look alike.
 OWN-WORLD: case-black lid band #1E2024; work ground #ECEBE6; white cases #FFFFFF with #D6D4CC hairline; label tape
-#F4F2EA and black tape #1E2024 with Bahnschrift SemiBold Condensed caps, tilted about 1 degree; one yellow tape
+#F4F2EA and black tape #1E2024 with Bahnschrift SemiBold Condensed caps, as flat square-cornered strips (user, 2026-12-21: no tear, tilt or shadow); one yellow tape
 #F2C230 for the primary action and the live step; green #3D8B5A only for verified-good; red #B8392E only for errors.
 Body in Segoe UI. Native buttons and layout; tape on labels only, never on every control.
 STORY: The user sees what each action does to THIS PC and to the CAMERA, presses Install (or Revert), watches the
