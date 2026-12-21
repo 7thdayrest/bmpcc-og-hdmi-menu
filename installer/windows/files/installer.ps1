@@ -284,6 +284,12 @@ if (-not $isAdmin -and -not $Snapshot) {
 # .impeccable/surfaces/). Labels are plain rectangles; every control is a normal Windows button.
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+# Draw at the screen's real scale (125%, 150%...) instead of letting Windows stretch a 100% picture, which blurs text.
+# Must run before any window exists; the layout below already scales by $Px.
+try {
+    Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public static class HdmiMenuDpi { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); }'
+    [void][HdmiMenuDpi]::SetProcessDPIAware()
+} catch { }
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
 function New-Rgb([int]$v) { [System.Drawing.Color]::FromArgb(255, ($v -shr 16) -band 255, ($v -shr 8) -band 255, $v -band 255) }
