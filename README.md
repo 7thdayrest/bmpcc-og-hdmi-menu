@@ -153,7 +153,9 @@ Run the installer again and choose **Revert camera to stock firmware 2.1**. The 
 installing: Camera Setup opens, **Update Now**, about 15 minutes, Camera Setup says the update finished,
 close Camera Setup. The camera is then on Blackmagic's stock firmware 2.1 and Camera Setup is back to normal.
 
-If the installer window was closed during a flash, run it again: it offers **Put Camera Setup back to normal**.
+If the installer window was closed during a flash, Camera Setup stays patched. Run the installer again: on Windows it
+shows **Camera Setup is still patched** with a **Remove patch now** button (Mac: **Remove patch from Camera Setup**).
+This only changes files on the computer; the camera keeps the firmware it has. Only **Revert** puts stock 2.1 on the camera.
 
 ## Manual install (without the installer)
 Windows only. Needs **Python 3** from [python.org](https://www.python.org/downloads/) (tick

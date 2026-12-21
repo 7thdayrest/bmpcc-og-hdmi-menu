@@ -1,0 +1,431 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T00:00:00Z",
+  "title": "Design System: BMPCC OG HDMI Menu",
+  "extensions": {
+    "colorMeta": {
+      "case-black": {
+        "role": "neutral",
+        "displayName": "Case Black",
+        "canonical": "oklch(24.3% 0.008 264)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#404246",
+          "#5f6166",
+          "#808287",
+          "#a2a5aa",
+          "#c7c9cd",
+          "#edeef1"
+        ]
+      },
+      "lid-text": {
+        "role": "neutral",
+        "displayName": "Lid Grey",
+        "canonical": "oklch(77.9% 0.010 94)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#262522",
+          "#43423d",
+          "#63615b",
+          "#84827c",
+          "#a7a59e",
+          "#cbc9c3",
+          "#f0eeea"
+        ]
+      },
+      "work-ground": {
+        "role": "neutral",
+        "displayName": "Work Ground",
+        "canonical": "oklch(93.9% 0.007 97)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#43423f",
+          "#62615d",
+          "#83827e",
+          "#a6a5a0",
+          "#cac9c5",
+          "#efeeec"
+        ]
+      },
+      "case-white": {
+        "role": "neutral",
+        "displayName": "Case White",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(86.9% 0.011 95)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423d",
+          "#63615a",
+          "#84827b",
+          "#a7a59d",
+          "#cbc9c3",
+          "#f0eeea"
+        ]
+      },
+      "label-tape": {
+        "role": "neutral",
+        "displayName": "Label Tape",
+        "canonical": "oklch(96.0% 0.011 95)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423d",
+          "#63615a",
+          "#84827b",
+          "#a7a59e",
+          "#cbc9c3",
+          "#efeeea"
+        ]
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "oklch(48.1% 0.010 99)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#262522",
+          "#43423d",
+          "#62615b",
+          "#84827c",
+          "#a6a59f",
+          "#cac9c4",
+          "#efeeeb"
+        ]
+      },
+      "gaffer-yellow": {
+        "role": "primary",
+        "displayName": "Gaffer Yellow",
+        "canonical": "oklch(83.4% 0.158 89)",
+        "tonalRamp": [
+          "#140900",
+          "#372000",
+          "#5d3b00",
+          "#855800",
+          "#a87a00",
+          "#cd9e00",
+          "#eac562",
+          "#ffecac"
+        ]
+      },
+      "gaffer-yellow-hover": {
+        "role": "primary",
+        "displayName": "Gaffer Yellow Hover",
+        "canonical": "oklch(79.4% 0.156 88)",
+        "tonalRamp": [
+          "#140900",
+          "#372000",
+          "#5e3a00",
+          "#865700",
+          "#aa7a00",
+          "#ce9d00",
+          "#ebc464",
+          "#ffecad"
+        ]
+      },
+      "gaffer-yellow-down": {
+        "role": "primary",
+        "displayName": "Gaffer Yellow Down",
+        "canonical": "oklch(74.3% 0.149 87)",
+        "tonalRamp": [
+          "#140900",
+          "#372000",
+          "#5d3a00",
+          "#855800",
+          "#a87a00",
+          "#cd9d00",
+          "#eac46a",
+          "#ffecb0"
+        ]
+      },
+      "off": {
+        "role": "neutral",
+        "displayName": "Off Grey",
+        "canonical": "oklch(88.2% 0.011 95)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423d",
+          "#63615a",
+          "#84827b",
+          "#a7a59d",
+          "#cbc9c3",
+          "#f0eeea"
+        ]
+      },
+      "dash-grey": {
+        "role": "neutral",
+        "displayName": "Dash Grey",
+        "canonical": "oklch(72.8% 0.012 95)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262521",
+          "#43423c",
+          "#63615a",
+          "#84827b",
+          "#a7a59d",
+          "#cbc9c3",
+          "#f0eeea"
+        ]
+      },
+      "verified-green": {
+        "role": "secondary",
+        "displayName": "Verified Green",
+        "canonical": "oklch(52.0% 0.104 154)",
+        "tonalRamp": [
+          "#010f05",
+          "#062d17",
+          "#114f2c",
+          "#267245",
+          "#4b9465",
+          "#6eb887",
+          "#a0d9b1",
+          "#d3fadd"
+        ]
+      },
+      "fault-red": {
+        "role": "secondary",
+        "displayName": "Fault Red",
+        "canonical": "oklch(53.0% 0.165 29)",
+        "tonalRamp": [
+          "#1d0201",
+          "#490906",
+          "#7a1610",
+          "#ab2c23",
+          "#d35245",
+          "#fb7767",
+          "#ffa798",
+          "#ffd8cc"
+        ]
+      },
+      "button-hover": {
+        "role": "neutral",
+        "displayName": "Button Hover",
+        "canonical": "oklch(96.4% 0.005 95)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#43423f",
+          "#62615e",
+          "#83827f",
+          "#a6a5a1",
+          "#cac9c6",
+          "#efeeec"
+        ]
+      },
+      "button-down": {
+        "role": "neutral",
+        "displayName": "Button Down",
+        "canonical": "oklch(91.8% 0.010 94)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#262522",
+          "#43423d",
+          "#63615b",
+          "#84827c",
+          "#a7a59e",
+          "#cbc9c4",
+          "#efeeeb"
+        ]
+      },
+      "button-line": {
+        "role": "neutral",
+        "displayName": "Button Line",
+        "canonical": "oklch(68.6% 0.012 95)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262521",
+          "#43423c",
+          "#63615a",
+          "#84827b",
+          "#a7a59d",
+          "#cbc9c3",
+          "#f0eeea"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Product name on the lid tape only."
+      },
+      "title": {
+        "displayName": "Step Name",
+        "purpose": "Step names in the three-step track."
+      },
+      "label": {
+        "displayName": "Tape Label",
+        "purpose": "Every tape label: case names, notice titles, version tape."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Primary (yellow) button text, caps."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Explanations in notices, cases and the Revert sentence."
+      },
+      "body-strong": {
+        "displayName": "Body Strong",
+        "purpose": "Status values, live flash status, secondary button text."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Row captions, step sub-lines, hint, lid unofficial line."
+      }
+    },
+    "shadows": [
+      {
+        "name": "tape-lift",
+        "value": "three fills of the tape shape offset 0.6/1.2/2.0px down at rgba(0,0,0,26/255), rgba(0,0,0,16/255), rgba(0,0,0,8/255)",
+        "purpose": "Soft drop under tape strips and live/done step tapes only; cases, notices and buttons stay flat."
+      }
+    ],
+    "motion": [],
+    "breakpoints": [
+      {
+        "name": "window",
+        "value": "620px logical width, fixed; layout values are 96-dpi px multiplied by DpiX/96; window scrolls when taller than the working area"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one gaffer-yellow action of a view: Install, Remove patch, or Close.",
+      "html": "<button class=\"ds-btn-primary\">INSTALL HDMI MENU</button>",
+      "css": ".ds-btn-primary { background: #F2C230; color: #1E2024; border: none; border-radius: 0; height: 58px; padding: 0 32px; min-width: 320px; font: 600 13pt 'Bahnschrift SemiBold', 'Segoe UI Semibold', sans-serif; text-transform: uppercase; cursor: pointer; } .ds-btn-primary:hover { background: #E6B41E; } .ds-btn-primary:active { background: #D4A412; } .ds-btn-primary:focus-visible { outline: 1px dotted #1E2024; outline-offset: -5px; } .ds-btn-primary:disabled { background: #DAD8D0; cursor: default; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Native flat white button with a 1px grey border: Revert, I have closed Camera Setup, Back to start, demoted Install.",
+      "html": "<button class=\"ds-btn-secondary\">Revert camera to 2.1</button>",
+      "css": ".ds-btn-secondary { background: #FFFFFF; color: #1E2024; border: 1px solid #9C9A92; border-radius: 0; height: 40px; padding: 0 24px; font: 600 10pt 'Segoe UI Semibold', 'Segoe UI', sans-serif; cursor: pointer; } .ds-btn-secondary:hover { background: #F4F3EF; } .ds-btn-secondary:active { background: #E6E4DD; } .ds-btn-secondary:focus-visible { outline: 1px dotted #1E2024; outline-offset: -5px; } .ds-btn-secondary:disabled { background: #ECEBE6; border-color: #DAD8D0; cursor: default; }"
+    },
+    {
+      "name": "Tape Label",
+      "kind": "custom",
+      "refersTo": "tape-black",
+      "description": "Hand-torn black paper tape that labels a case, notice or big case; slightly tilted, soft shadow.",
+      "html": "<span class=\"ds-tape\">THIS PC</span> <span class=\"ds-tape ds-tape-white\">BMPCC OG HDMI MENU</span>",
+      "css": ".ds-tape { display: inline-block; background: #1E2024; color: #F4F2EA; padding: 4px 10px; font: 600 10.5pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif; text-transform: uppercase; transform: rotate(-0.8deg); clip-path: polygon(0 0,100% 0,calc(100% - 2px) 22%,100% 52%,calc(100% - 2px) 78%,100% 100%,0 100%,2px 85%,0 48%,2px 20%); filter: drop-shadow(0 0.6px 0 rgba(0,0,0,.1)) drop-shadow(0 1.2px 0 rgba(0,0,0,.06)) drop-shadow(0 2px 0 rgba(0,0,0,.03)); } .ds-tape-white { background: #F4F2EA; color: #1E2024; font-size: 17pt; transform: rotate(-1.2deg); }"
+    },
+    {
+      "name": "Case",
+      "kind": "card",
+      "refersTo": "case",
+      "description": "White case with hairline edge and a black tape label; rows are a muted caption over a semibold value.",
+      "html": "<div class=\"ds-case\"><span class=\"ds-case-tape\">THIS PC</span><div class=\"ds-case-cap\">Camera Setup</div><div class=\"ds-case-val ds-ok\">&#10003; 10.2 found, normal</div><div class=\"ds-case-cap\">During a flash</div><div class=\"ds-case-val\">Patch added, then removed</div></div>",
+      "css": ".ds-case { background: #FFFFFF; border: 1px solid #D6D4CC; border-radius: 6px; padding: 14px 16px 16px; width: 275px; font: 10pt 'Segoe UI', sans-serif; color: #1E2024; } .ds-case-tape { display: inline-block; margin-bottom: 12px; background: #1E2024; color: #F4F2EA; padding: 4px 10px; font: 600 10.5pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif; transform: rotate(-0.8deg); clip-path: polygon(0 0,100% 0,calc(100% - 2px) 22%,100% 52%,calc(100% - 2px) 78%,100% 100%,0 100%,2px 85%,0 48%,2px 20%); filter: drop-shadow(0 0.6px 0 rgba(0,0,0,.1)) drop-shadow(0 1.2px 0 rgba(0,0,0,.06)) drop-shadow(0 2px 0 rgba(0,0,0,.03)); } .ds-case-cap { color: #5F5E58; font-size: 9pt; margin-top: 8px; } .ds-case-val { font: 600 10pt 'Segoe UI Semibold', 'Segoe UI', sans-serif; margin-top: 2px; } .ds-ok { color: #2F7A4C; }"
+    },
+    {
+      "name": "Notice",
+      "kind": "card",
+      "refersTo": "case",
+      "description": "White case with a kind-coloured edge (warn = case black, ok = green, bad = red) that replaces the cases row; at most one primary fix.",
+      "html": "<div class=\"ds-notice\"><span class=\"ds-notice-tape\">CAMERA SETUP IS STILL PATCHED</span><p>Removing it only changes files on this PC: your camera keeps the firmware it has now.</p><button class=\"ds-notice-fix\">REMOVE PATCH NOW</button></div>",
+      "css": ".ds-notice { background: #FFFFFF; border: 1px solid #1E2024; border-radius: 6px; padding: 13px 15px 16px; max-width: 564px; font: 10pt 'Segoe UI', sans-serif; color: #1E2024; } .ds-notice p { margin: 12px 0 14px; } .ds-notice-tape { display: inline-block; background: #1E2024; color: #F4F2EA; padding: 4px 10px; font: 600 10.5pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif; transform: rotate(-0.8deg); clip-path: polygon(0 0,100% 0,calc(100% - 2px) 22%,100% 52%,calc(100% - 2px) 78%,100% 100%,0 100%,2px 85%,0 48%,2px 20%); filter: drop-shadow(0 0.6px 0 rgba(0,0,0,.1)) drop-shadow(0 1.2px 0 rgba(0,0,0,.06)) drop-shadow(0 2px 0 rgba(0,0,0,.03)); } .ds-notice-fix { background: #F2C230; color: #1E2024; border: 0; border-radius: 0; width: 240px; height: 44px; font: 600 13pt 'Bahnschrift SemiBold', 'Segoe UI Semibold', sans-serif; cursor: pointer; } .ds-notice-fix:hover { background: #E6B41E; } .ds-notice-fix:active { background: #D4A412; } .ds-notice-fix:focus-visible { outline: 1px dotted #1E2024; outline-offset: -5px; }"
+    },
+    {
+      "name": "Step Track",
+      "kind": "custom",
+      "refersTo": "step-now",
+      "description": "Three tapes: done (white tape, green tick), now (yellow tape), to come (dashed outline). Steps 1 and 3 are the installer's, step 2 is the user's.",
+      "html": "<div class=\"ds-track\"><div class=\"ds-step ds-done\"><b>1  ADD PATCH</b><small>installer, a few seconds</small><i>&#10003;</i></div><div class=\"ds-step ds-now\"><b>2  FLASH CAMERA</b><small>you, 6 of about 15 min</small></div><div class=\"ds-step ds-todo\"><b>3  REMOVE PATCH</b><small>installer, a few seconds</small></div></div>",
+      "css": ".ds-track { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 564px; background: #ECEBE6; padding: 4px 0; } .ds-step { position: relative; height: 45px; padding: 7px 11px; box-sizing: border-box; color: #1E2024; } .ds-step b { display: block; font: 600 11pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif; } .ds-step small { font: 9pt 'Segoe UI', sans-serif; } .ds-step i { position: absolute; right: 12px; top: 10px; color: #2F7A4C; font-style: normal; font-weight: 700; } .ds-done { background: #F4F2EA; clip-path: polygon(0 0,100% 0,calc(100% - 2px) 22%,100% 52%,calc(100% - 2px) 78%,100% 100%,0 100%,2px 85%,0 48%,2px 20%); filter: drop-shadow(0 0.6px 0 rgba(0,0,0,.1)) drop-shadow(0 1.2px 0 rgba(0,0,0,.06)) drop-shadow(0 2px 0 rgba(0,0,0,.03)); } .ds-now { background: #F2C230; clip-path: polygon(0 0,100% 0,calc(100% - 2px) 22%,100% 52%,calc(100% - 2px) 78%,100% 100%,0 100%,2px 85%,0 48%,2px 20%); filter: drop-shadow(0 0.6px 0 rgba(0,0,0,.1)) drop-shadow(0 1.2px 0 rgba(0,0,0,.06)) drop-shadow(0 2px 0 rgba(0,0,0,.03)); } .ds-todo { border: 1.5px dashed #A9A79F; color: #5F5E58; }"
+    },
+    {
+      "name": "Lid",
+      "kind": "nav",
+      "refersTo": "lid",
+      "description": "Case-black top band: product name and version on white tape, unofficial line in lid grey.",
+      "html": "<header class=\"ds-lid\"><span class=\"ds-lid-name\">BMPCC OG HDMI MENU</span><span class=\"ds-lid-ver\">INSTALLER V1.1</span><p>For the original Blackmagic Pocket Cinema Camera (2013) only. Unofficial: not made or supported by Blackmagic Design.</p></header>",
+      "css": ".ds-lid { background: #1E2024; padding: 24px 28px 14px; width: 620px; box-sizing: border-box; position: relative; } .ds-lid-name, .ds-lid-ver { display: inline-block; background: #F4F2EA; color: #1E2024; padding: 4px 10px; font: 600 17pt 'Bahnschrift SemiBold Condensed', 'Segoe UI Semibold', sans-serif; transform: rotate(-1.2deg); clip-path: polygon(0 0,100% 0,calc(100% - 2px) 22%,100% 52%,calc(100% - 2px) 78%,100% 100%,0 100%,2px 85%,0 48%,2px 20%); filter: drop-shadow(0 0.6px 0 rgba(0,0,0,.1)) drop-shadow(0 1.2px 0 rgba(0,0,0,.06)) drop-shadow(0 2px 0 rgba(0,0,0,.03)); } .ds-lid-ver { position: absolute; right: 28px; top: 30px; font-size: 10.5pt; transform: rotate(1deg); } .ds-lid p { color: #B9B7B0; font: 9pt 'Segoe UI', sans-serif; margin: 14px 0 0; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Camera Case",
+    "overview": "The installer is a camera case opened on a bench. A case-black lid band carries the product name on a strip of white paper tape; below it, on a warm grey work ground, white cases hold the facts, each labelled the way a camera assistant labels gear: a strip of hand-torn tape, slightly crooked, saying exactly what is inside. One strip of gaffer yellow marks what to do now. Everything else is a plain Windows control.\n\nThe window is narrow (620px logical), single-column and calm. Each view has one dominant panel and one yellow thing. What happens to THIS PC and what happens to the CAMERA are always shown apart, because the user is flashing firmware on a camera they care about and must never confuse the two. The three-step track (installer, user, installer) is visible in every view so the user always knows whose turn it is.\n\nScope: this system covers the Windows installer window only, drawn with WinForms and System.Drawing from a single PowerShell script. Layout values are 96-dpi logical pixels scaled by the screen DPI; font sizes are points and scale on their own.",
+    "keyCharacteristics": [
+      "Case-black lid band, warm grey ground, white cases with a hairline edge.",
+      "Tape labels in Bahnschrift SemiBold Condensed caps, torn at both ends, tilted under a degree and a half.",
+      "Exactly one gaffer-yellow element per view: the primary action, or the live step while flashing.",
+      "Green only for verified-good, red only for faults; yellow never warns.",
+      "Native flat buttons and Segoe UI body text; tape is for labels, never for controls."
+    ],
+    "rules": [
+      {
+        "name": "The One Strip Of Yellow Rule",
+        "body": "Each view has exactly one yellow element. On the ready view it is Install; when a leftover-patch fix is offered the fix button takes the yellow and Install drops to secondary; on the flash view the live step is yellow and no button is; on the done view it is Close.",
+        "section": "colors"
+      },
+      {
+        "name": "The Yellow Never Warns Rule",
+        "body": "Warnings are case-black, good is green, faults are red. Yellow means \"act here\" and nothing else.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Colour Alone Rule",
+        "body": "Every coloured state also says it in words (and green good carries a tick), so meaning never rests on colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tape Speaks Caps Rule",
+        "body": "Bahnschrift appears only on tape and on the primary button, always in capitals. Sentences are Segoe UI in sentence case.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Dominant Panel Rule",
+        "body": "Each state shows one main panel: the cases, a notice in their place, or the big flash/done case. Never a notice and the cases together.",
+        "section": "layout"
+      },
+      {
+        "name": "The Revert Apart Rule",
+        "body": "Revert always sits below a hairline, separated by space, with its own sentence. It is always visible on the ready view.",
+        "section": "layout"
+      },
+      {
+        "name": "The Only Tape Lifts Rule",
+        "body": "Shadows belong to tape strips and live/done step tapes. Cases, notices and buttons stay flat.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep everything inside one PowerShell script: WinForms and System.Drawing only, no extra files, fonts, images or downloads.",
+      "**Do** use Bahnschrift SemiBold Condensed caps for tape labels and Segoe UI for body text, with Segoe UI Semibold as the fallback.",
+      "**Do** give each view exactly one gaffer-yellow element.",
+      "**Do** draw notices as white cases with a coloured edge (warn = case black, ok = verified green, bad = fault red) that replace the cases row.",
+      "**Do** keep the step track on every view and label steps 1 and 3 as the installer's and step 2 as the user's.",
+      "**Do** write layout in 96-dpi logical pixels through the DPI scaler and fonts in points.",
+      "**Do** show what happens to THIS PC and to the CAMERA in separate places."
+    ],
+    "donts": [
+      "**Don't** use yellow for a warning, a status or decoration.",
+      "**Don't** put tape on buttons or other controls; tape is for labels.",
+      "**Don't** show a notice and the two cases at the same time.",
+      "**Don't** add shadows to cases, notices or buttons, or hard offset shadows anywhere.",
+      "**Don't** use green for anything not verified, or red for anything that is not a fault.",
+      "**Don't** use Blackmagic logos or trade dress."
+    ]
+  }
+}

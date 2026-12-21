@@ -13,12 +13,13 @@
 # - The patched updater is made on this PC from the installed stock file. It is never downloaded.
 #
 # Test switches (not needed by users): -Action install|revert|restore -NoGui -NoLaunch -CamDir <dir> -DataDir <dir>
-#   -Snapshot <png> (draw the window to a picture and close; no admin needed)
+#   -Snapshot <png> [-SnapshotView idle|flash|done] (draw the window to a picture and close; no admin needed)
 param(
     [ValidateSet('', 'install', 'revert', 'restore')][string]$Action = '',
     [switch]$NoGui,
     [switch]$NoLaunch,
     [string]$Snapshot = '',
+    [ValidateSet('idle', 'flash', 'done')][string]$SnapshotView = 'idle',
     [string]$CamDir = 'C:\Program Files (x86)\Blackmagic Design\Blackmagic Camera Setup',
     [string]$DataDir = (Join-Path $env:ProgramData 'BMPCC HDMI Menu')
 )
@@ -263,87 +264,411 @@ if (-not $isAdmin -and -not $Snapshot) {
 }
 
 # ---------------------------------------------------------------- window
+# Look: camera-tape labels, the way a camera assistant labels gear (direction contract in
+# .impeccable/surfaces/). Tape on labels only; every control is a normal Windows button.
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
-$font     = New-Object System.Drawing.Font('Segoe UI', 10)
-$fontBold = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
-$fontHead = New-Object System.Drawing.Font('Segoe UI Semibold', 14)
+function New-Rgb([int]$v) { [System.Drawing.Color]::FromArgb(255, ($v -shr 16) -band 255, ($v -shr 8) -band 255, $v -band 255) }
+$Col = @{
+    Lid = New-Rgb 0x1E2024; LidText = New-Rgb 0xB9B7B0; Ground = New-Rgb 0xECEBE6; Case = New-Rgb 0xFFFFFF
+    Line = New-Rgb 0xD6D4CC; Tape = New-Rgb 0xF4F2EA; Ink = New-Rgb 0x1E2024; Muted = New-Rgb 0x5F5E58
+    Yellow = New-Rgb 0xF2C230; YellowHover = New-Rgb 0xE6B41E; YellowDown = New-Rgb 0xD4A412; Off = New-Rgb 0xDAD8D0
+    Dash = New-Rgb 0xA9A79F; Green = New-Rgb 0x2F7A4C; Red = New-Rgb 0xB8392E
+    BtnHover = New-Rgb 0xF4F3EF; BtnDown = New-Rgb 0xE6E4DD; BtnLine = New-Rgb 0x9C9A92
+}
+$NoticeEdge = @{ warn = $Col.Ink; ok = $Col.Green; bad = $Col.Red }
 
+function New-UiFont($family, [float]$size, $style = 'Regular', $fallback = 'Segoe UI Semibold') {
+    $f = New-Object System.Drawing.Font($family, $size, [System.Drawing.FontStyle]$style)
+    if ($f.Name -ne $family) { $f.Dispose(); $f = New-Object System.Drawing.Font($fallback, $size, [System.Drawing.FontStyle]$style) }
+    $f
+}
+$Fnt = @{
+    Body     = New-UiFont 'Segoe UI' 10
+    Small    = New-UiFont 'Segoe UI' 9
+    Semi     = New-UiFont 'Segoe UI Semibold' 10
+    TapeBig  = New-UiFont 'Bahnschrift SemiBold Condensed' 17
+    Tape     = New-UiFont 'Bahnschrift SemiBold Condensed' 10.5
+    StepName = New-UiFont 'Bahnschrift SemiBold Condensed' 11
+    Primary  = New-UiFont 'Bahnschrift SemiBold' 13
+}
+
+# Layout is written in 96-dpi pixels and scaled here; fonts are in points and scale by themselves.
+$g0 = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero); $Px = $g0.DpiX / 96; $g0.Dispose()
+function Get-Px([double]$v) { [int][Math]::Round($v * $Px) }
+$WinW = 620; $Pad = 28; $Inner = $WinW - 2 * $Pad
+
+function Set-DoubleBuffer($c) {
+    [System.Windows.Forms.Control].GetProperty('DoubleBuffered', [Reflection.BindingFlags]'NonPublic,Instance').SetValue($c, $true, $null)
+}
+function Measure-TextHeight($text, $font, [int]$width) {
+    $flags = [System.Windows.Forms.TextFormatFlags]'WordBreak,NoPadding'
+    [System.Windows.Forms.TextRenderer]::MeasureText($text, $font, (New-Object System.Drawing.Size($width, 0)), $flags).Height
+}
+
+# ---- drawing: a strip of paper tape, torn by hand at both ends
+# A small stable number per label, so each strip of tape is torn and stuck on a little differently.
+function Get-LabelSeed([string]$text) { $n = 7; foreach ($ch in $text.ToCharArray()) { $n = ($n * 31 + [int]$ch) % 9973 }; $n }
+function Get-TapeAngle([string]$text) { -0.5 - ((Get-LabelSeed $text) % 8) / 10 }
+function New-TapePath([float]$w, [float]$ht, [int]$seed = 0) {
+    $t = [float]((1.5 + ($seed % 3) * 0.6) * $Px)
+    $a = 0.2 + ($seed % 5) * 0.04; $b = 0.5 + (($seed -shr 3) % 4) * 0.04; $c = 0.75 + (($seed -shr 5) % 4) * 0.04
+    $p = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $p.AddPolygon([System.Drawing.PointF[]]@(
+        (New-Object System.Drawing.PointF(0, 0)), (New-Object System.Drawing.PointF($w, 0)),
+        (New-Object System.Drawing.PointF(($w - $t), ($ht * $a))), (New-Object System.Drawing.PointF($w, ($ht * $b))),
+        (New-Object System.Drawing.PointF(($w - $t), ($ht * $c))), (New-Object System.Drawing.PointF($w, $ht)),
+        (New-Object System.Drawing.PointF(0, $ht)), (New-Object System.Drawing.PointF($t, ($ht * (1.05 - $a)))),
+        (New-Object System.Drawing.PointF(0, ($ht * (1 - $b)))), (New-Object System.Drawing.PointF($t, ($ht * (1 - $c))))))
+    $p
+}
+# Soft drop shadow: a few offset fills fading out (no hard edge).
+function Fill-TapeShadow($g, $path) {
+    foreach ($k in @(@(0.6, 26), @(1.2, 16), @(2.0, 8))) {
+        $br = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb($k[1], 0, 0, 0))
+        $g.TranslateTransform(0, $k[0] * $Px); $g.FillPath($br, $path); $g.TranslateTransform(0, -$k[0] * $Px)
+        $br.Dispose()
+    }
+}
+function Initialize-Graphics($g) {
+    $g.SmoothingMode = 'AntiAlias'
+    $g.TextRenderingHint = 'AntiAliasGridFit'
+}
+# Draws one tape label; returns its unrotated size. $w = 0 sizes the tape to its text.
+function Draw-Tape($g, [string]$text, $font, [float]$x, [float]$y, $fill, $ink, [float]$angle = 99, [float]$w = 0) {
+    if ($angle -eq 99) { $angle = Get-TapeAngle $text }
+    $sf = [System.Drawing.StringFormat]::GenericTypographic
+    $sz = $g.MeasureString($text, $font, 2000, $sf)
+    $padX = 10 * $Px; $padY = 4 * $Px
+    if ($w -le 0) { $w = $sz.Width + 2 * $padX }
+    $ht = $sz.Height + 2 * $padY
+    $state = $g.Save()
+    $g.TranslateTransform($x, $y); $g.RotateTransform($angle)
+    $path = New-TapePath $w $ht (Get-LabelSeed $text)
+    Fill-TapeShadow $g $path
+    $b = New-Object System.Drawing.SolidBrush($fill); $g.FillPath($b, $path)
+    $tb = New-Object System.Drawing.SolidBrush($ink); $g.DrawString($text, $font, $tb, $padX, $padY, $sf)
+    $g.Restore($state)
+    $b.Dispose(); $tb.Dispose(); $path.Dispose()
+    New-Object System.Drawing.SizeF($w, $ht)
+}
+function Draw-Tick($g, $color, [float]$x, [float]$y, [float]$s) {
+    $pen = New-Object System.Drawing.Pen($color, [float](2.2 * $Px))
+    $pen.StartCap = 'Round'; $pen.EndCap = 'Round'; $pen.LineJoin = 'Round'
+    $g.DrawLines($pen, [System.Drawing.PointF[]]@(
+        (New-Object System.Drawing.PointF($x, ($y + $s * 0.55))),
+        (New-Object System.Drawing.PointF(($x + $s * 0.38), ($y + $s * 0.9))),
+        (New-Object System.Drawing.PointF(($x + $s), ($y + $s * 0.1)))))
+    $pen.Dispose()
+}
+function New-RoundRect([float]$x, [float]$y, [float]$w, [float]$ht, [float]$r) {
+    $p = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $d = 2 * $r
+    $p.AddArc($x, $y, $d, $d, 180, 90); $p.AddArc(($x + $w - $d), $y, $d, $d, 270, 90)
+    $p.AddArc(($x + $w - $d), ($y + $ht - $d), $d, $d, 0, 90); $p.AddArc($x, ($y + $ht - $d), $d, $d, 90, 90)
+    $p.CloseFigure(); $p
+}
+function Draw-CaseFrame($g, $ctl, $edge) {
+    $path = New-RoundRect 0.5 0.5 ($ctl.Width - 1.5) ($ctl.Height - 1.5) (6 * $Px)
+    $pen = New-Object System.Drawing.Pen($edge, [float]$Px); $g.DrawPath($pen, $path); $pen.Dispose(); $path.Dispose()
+}
+
+# ---- controls
 $form = New-Object System.Windows.Forms.Form
 $form.Text = 'BMPCC OG HDMI Menu'
-$form.Font = $font
-$form.AutoScaleMode = 'Dpi'
+$form.Font = $Fnt.Body
+$form.AutoScaleMode = 'None'
 $form.StartPosition = 'CenterScreen'
-$form.FormBorderStyle = 'FixedDialog'
+$form.FormBorderStyle = 'FixedSingle'
 $form.MaximizeBox = $false
-$form.AutoSize = $true
-$form.AutoSizeMode = 'GrowAndShrink'
-$form.Padding = New-Object System.Windows.Forms.Padding(18)
+$form.BackColor = $Col.Ground
+$form.AutoScroll = $true
+$iconBmp = New-Object System.Drawing.Bitmap(32, 32)
+$ig = [System.Drawing.Graphics]::FromImage($iconBmp); $ig.SmoothingMode = 'AntiAlias'
+$ip = New-RoundRect 0 0 31 31 6; $ib = New-Object System.Drawing.SolidBrush($Col.Lid); $ig.FillPath($ib, $ip)
+$ig.TranslateTransform(4, 18); $ig.RotateTransform(-14)
+$savedPx = $Px; $Px = 1; $tp = New-TapePath 26 10 5; $Px = $savedPx
+$yb = New-Object System.Drawing.SolidBrush($Col.Yellow); $ig.FillPath($yb, $tp)
+$ig.Dispose(); $ib.Dispose(); $yb.Dispose(); $ip.Dispose(); $tp.Dispose()
+$form.Icon = [System.Drawing.Icon]::FromHandle($iconBmp.GetHicon())
 
-$panel = New-Object System.Windows.Forms.FlowLayoutPanel
-$panel.FlowDirection = 'TopDown'
-$panel.WrapContents = $false
-$panel.AutoSize = $true
-$panel.AutoSizeMode = 'GrowAndShrink'
-$form.Controls.Add($panel)
-
-function New-Label($text, $f = $font, $color = [System.Drawing.Color]::Black) {
+function New-Box($paint) {
+    $p = New-Object System.Windows.Forms.Panel
+    Set-DoubleBuffer $p
+    $p.Add_Paint($paint)
+    $p.Visible = $false
+    $form.Controls.Add($p)
+    $p
+}
+function New-Text($parent, $font, $color, $back) {
     $l = New-Object System.Windows.Forms.Label
-    $l.Text = $text; $l.Font = $f; $l.ForeColor = $color
-    $l.AutoSize = $true; $l.MaximumSize = New-Object System.Drawing.Size(520, 0)
-    $l.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 10)
+    $l.Font = $font; $l.ForeColor = $color; $l.BackColor = $back; $l.UseMnemonic = $false
+    $parent.Controls.Add($l)
     $l
 }
-function New-Button($text, $bold = $false) {
+function Set-ButtonKind($b, $kind) {
+    if ($kind -eq 'primary') {
+        $b.Font = $Fnt.Primary; $b.BackColor = $Col.Yellow; $b.ForeColor = $Col.Ink
+        $b.FlatAppearance.BorderSize = 0
+        $b.FlatAppearance.MouseOverBackColor = $Col.YellowHover; $b.FlatAppearance.MouseDownBackColor = $Col.YellowDown
+    } else {
+        $b.Font = $Fnt.Semi; $b.BackColor = $Col.Case; $b.ForeColor = $Col.Ink
+        $b.FlatAppearance.BorderColor = $Col.BtnLine; $b.FlatAppearance.BorderSize = 1
+        $b.FlatAppearance.MouseOverBackColor = $Col.BtnHover; $b.FlatAppearance.MouseDownBackColor = $Col.BtnDown
+    }
+    $b.Tag = $kind
+}
+function New-UiButton($text, $kind) {
     $b = New-Object System.Windows.Forms.Button
-    $b.Text = $text; $b.Width = 520; $b.Height = 44
-    if ($bold) { $b.Font = $fontBold }
-    $b.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 8)
+    $b.Text = $text; $b.FlatStyle = 'Flat'; $b.UseVisualStyleBackColor = $false; $b.Cursor = 'Hand'
+    Set-ButtonKind $b $kind
+    $b.Visible = $false
     $b
 }
+function Set-ButtonOn($b, [bool]$on) {
+    $b.Enabled = $on
+    if ($b.Tag -eq 'primary') { $b.BackColor = $(if ($on) { $Col.Yellow } else { $Col.Off }) }
+    else { $b.FlatAppearance.BorderColor = $(if ($on) { $Col.BtnLine } else { $Col.Off }); $b.BackColor = $(if ($on) { $Col.Case } else { $Col.Ground }) }
+}
 
-$head   = New-Label 'BMPCC OG HDMI Menu' $fontHead
-$intro  = New-Label "For the original Blackmagic Pocket Cinema Camera (2013) only.`nNeeds Blackmagic Camera Setup 10.2 on this PC."
-$status = New-Label '' $font ([System.Drawing.Color]::FromArgb(90, 90, 90))
-$btnInstall = New-Button 'Install HDMI menu' $true
-$btnRevert  = New-Button 'Revert camera to stock firmware 2.1'
-$btnRestore = New-Button 'Put Camera Setup back to normal'
-$btnDone    = New-Button 'I have closed Camera Setup'
-$btnClose   = New-Button 'Close'
-$steps = New-Label '' $font
-$panel.Controls.AddRange(@($head, $intro, $status, $steps, $btnInstall, $btnRevert, $btnRestore, $btnDone, $btnClose))
-$btnDone.Visible = $false
-$steps.Visible = $false
+# Lid: the name on a strip of white tape.
+$lid = New-Box {
+    param($s, $e)
+    $g = $e.Graphics; Initialize-Graphics $g
+    [void](Draw-Tape $g 'BMPCC OG HDMI MENU' $Fnt.TapeBig (Get-Px $Pad) (Get-Px 24) $Col.Tape $Col.Ink -1.2)
+    $vt = "INSTALLER V$Version"; $vw = $g.MeasureString($vt, $Fnt.Tape, 2000, [System.Drawing.StringFormat]::GenericTypographic).Width + 20 * $Px
+    [void](Draw-Tape $g $vt $Fnt.Tape ($s.Width - (Get-Px $Pad) - $vw) (Get-Px 30) $Col.Tape $Col.Ink 1.0)
+    $r = New-Object System.Drawing.Rectangle((Get-Px $Pad), (Get-Px 72), (Get-Px $Inner), (Get-Px 36))
+    [System.Windows.Forms.TextRenderer]::DrawText($g, 'For the original Blackmagic Pocket Cinema Camera (2013) only. Unofficial: not made or supported by Blackmagic Design.', $Fnt.Small, $r, $Col.LidText, [System.Windows.Forms.TextFormatFlags]'WordBreak,NoPadding')
+}
+$lid.BackColor = $Col.Lid
 
-$script:waiting = $null      # 'install' | 'revert' while Camera Setup is open for the flash
+# Notice: one message with its own action, only when something needs the user.
+$notice = New-Box {
+    param($s, $e)
+    $g = $e.Graphics; Initialize-Graphics $g
+    Draw-CaseFrame $g $s $NoticeEdge[$s.Tag.Kind]
+    [void](Draw-Tape $g $s.Tag.Label $Fnt.Tape (Get-Px 14) (Get-Px 13) $Col.Ink $Col.Tape)
+}
+$notice.BackColor = $Col.Case
+$noticeText = New-Text $notice $Fnt.Body $Col.Ink $Col.Case
+$btnRemove = New-UiButton 'REMOVE PATCH NOW' 'primary'
+$notice.Controls.Add($btnRemove)
+
+# Two cases: what is true on this PC, and what each choice puts on the camera.
+$casePaint = {
+    param($s, $e)
+    $g = $e.Graphics; Initialize-Graphics $g
+    Draw-CaseFrame $g $s $Col.Line
+    [void](Draw-Tape $g $s.Tag.Label $Fnt.Tape (Get-Px 14) (Get-Px 14) $Col.Ink $Col.Tape)
+    $y = 52
+    foreach ($row in $s.Tag.Rows) {
+        $x = 16
+        [System.Windows.Forms.TextRenderer]::DrawText($g, $row[0], $Fnt.Small, (New-Object System.Drawing.Point((Get-Px $x), (Get-Px $y))), $Col.Muted)
+        $color = switch ($row[2]) { 'ok' { $Col.Green } 'bad' { $Col.Red } default { $Col.Ink } }
+        if ($row[2] -eq 'ok') { Draw-Tick $g $Col.Green (Get-Px 16) (Get-Px ($y + 21)) (Get-Px 11); $x = 33 }
+        $r = New-Object System.Drawing.Rectangle((Get-Px $x), (Get-Px ($y + 17)), ($s.Width - (Get-Px ($x + 12))), (Get-Px 22))
+        [System.Windows.Forms.TextRenderer]::DrawText($g, $row[1], $Fnt.Semi, $r, $color, [System.Windows.Forms.TextFormatFlags]'EndEllipsis,NoPadding')
+        $y += 42
+    }
+}
+$casePC = New-Box $casePaint; $casePC.BackColor = $Col.Case
+$caseCam = New-Box $casePaint; $caseCam.BackColor = $Col.Case
+$caseCam.Tag = @{ Label = 'CAMERA'; Rows = @(@('Install gives', 'HDMI menu (stock 2.1 + menu)', ''), @('Revert gives', "Blackmagic's stock firmware 2.1", '')) }
+
+$btnInstall = New-UiButton 'INSTALL HDMI MENU' 'primary'
+$btnRevert = New-UiButton 'Revert camera to 2.1' 'secondary'
+$btnDone = New-UiButton 'I have closed Camera Setup' 'secondary'
+$btnBack = New-UiButton 'Back to start' 'secondary'
+$btnClose = New-UiButton 'CLOSE' 'primary'
+$form.Controls.AddRange(@($btnInstall, $btnRevert, $btnDone, $btnBack, $btnClose))
+
+$hint = New-Text $form $Fnt.Small $Col.Muted $Col.Ground
+$hint.Text = 'Every flash is three steps. The installer does 1 and 3; you do 2 in Camera Setup.'
+$hint.Visible = $false
+
+# The three steps, as tape: dashed outline = to come, yellow tape = now, white tape with tick = done.
+$script:steps = @('todo', 'todo', 'todo')
+$StepInfo = @(
+    @('1  ADD PATCH', 'installer, a few seconds'),
+    @('2  FLASH CAMERA', 'you, about 15 minutes'),
+    @('3  REMOVE PATCH', 'installer, a few seconds'))
+$track = New-Box {
+    param($s, $e)
+    $g = $e.Graphics; Initialize-Graphics $g
+    $gap = 8 * $Px; $w = ($s.Width - 2 * $gap) / 3; $ht = $s.Height - 3 * $Px
+    $sf = [System.Drawing.StringFormat]::GenericTypographic
+    for ($i = 0; $i -lt 3; $i++) {
+        $x = $i * ($w + $gap); $st = $script:steps[$i]
+        $ink = $Col.Ink
+        $state = $g.Save(); $g.TranslateTransform($x, 0)
+        switch ($st) {
+            'todo' {
+                $pen = New-Object System.Drawing.Pen($Col.Dash, [float](1.5 * $Px)); $pen.DashStyle = 'Dash'
+                $g.DrawRectangle($pen, [float](1 * $Px), [float](1 * $Px), [float]($w - 2 * $Px), [float]($ht - 2 * $Px)); $pen.Dispose()
+                $ink = $Col.Muted
+            }
+            'fail' {
+                $pen = New-Object System.Drawing.Pen($Col.Red, [float](1.5 * $Px))
+                $g.DrawRectangle($pen, [float](1 * $Px), [float](1 * $Px), [float]($w - 2 * $Px), [float]($ht - 2 * $Px)); $pen.Dispose()
+                $ink = $Col.Red
+            }
+            default {
+                $fill = if ($st -eq 'now') { $Col.Yellow } else { $Col.Tape }
+                $path = New-TapePath $w $ht (17 * ($i + 3))
+                Fill-TapeShadow $g $path
+                $b = New-Object System.Drawing.SolidBrush($fill); $g.FillPath($b, $path)
+                $b.Dispose(); $path.Dispose()
+                if ($st -eq 'done') { Draw-Tick $g $Col.Green ($w - 24 * $Px) (14 * $Px) (12 * $Px) }
+            }
+        }
+        $tb = New-Object System.Drawing.SolidBrush($ink)
+        $g.DrawString($StepInfo[$i][0], $Fnt.StepName, $tb, 11 * $Px, 7 * $Px, $sf)
+        $sub = if ($i -eq 1 -and $script:step2Sub) { $script:step2Sub } else { $StepInfo[$i][1] }
+        $g.DrawString($sub, $Fnt.Small, $tb, 11 * $Px, 27 * $Px, $sf)
+        $tb.Dispose(); $g.Restore($state)
+    }
+}
+$track.BackColor = $Col.Ground
+
+$sep = New-Object System.Windows.Forms.Panel; $sep.BackColor = $Col.Line; $sep.Visible = $false; $form.Controls.Add($sep)
+$revertText = New-Text $form $Fnt.Body $Col.Ink $Col.Ground
+$revertText.Text = "Put Blackmagic's stock firmware 2.1 back on the camera. Same three steps."
+$revertText.Visible = $false
+
+# Flash and done panels: one white case that owns the window while it is shown.
+$bigCase = New-Box {
+    param($s, $e)
+    $g = $e.Graphics; Initialize-Graphics $g
+    Draw-CaseFrame $g $s $Col.Line
+    [void](Draw-Tape $g $s.Tag.Label $Fnt.Tape (Get-Px 14) (Get-Px 14) $Col.Ink $Col.Tape)
+    if ($s.Tag.Rule) {
+        $pen = New-Object System.Drawing.Pen($Col.Line, [float]$Px)
+        $g.DrawLine($pen, (Get-Px 16), (Get-Px $s.Tag.Rule), ($s.Width - (Get-Px 16)), (Get-Px $s.Tag.Rule)); $pen.Dispose()
+    }
+}
+$bigCase.BackColor = $Col.Case
+$bigText = New-Text $bigCase $Fnt.Body $Col.Ink $Col.Case
+$bigStatus = New-Text $bigCase $Fnt.Semi $Col.Ink $Col.Case
+
+# ---- views
+$script:view = 'idle'
+$script:what = $null          # 'install' | 'revert' while Camera Setup is open for the flash, then on the done view
 $script:seenRunning = $false
+$script:noticeState = $null    # @{ Kind; Label; Text; Fix } or $null
+$script:removedNow = $false
+$script:cancelledNow = $false
+$script:openedAt = $null
+$script:step2Sub = $null
+
+function Set-Box($c, [double]$x, [double]$w, [double]$ht, [double]$gap) {
+    $script:y += $gap
+    $c.SetBounds((Get-Px $x), (Get-Px $script:y), (Get-Px $w), (Get-Px $ht)); $c.Visible = $true
+    $script:y += $ht
+}
+function Set-View($v) {
+    $script:view = $v
+    $form.SuspendLayout()
+    foreach ($c in @($notice, $casePC, $caseCam, $btnInstall, $hint, $track, $sep, $revertText, $btnRevert, $bigCase, $btnDone, $btnBack, $btnClose)) { $c.Visible = $false }
+    $lid.SetBounds(0, 0, (Get-Px $WinW), (Get-Px 112)); $lid.Visible = $true
+    $script:y = 112
+    if ($v -eq 'idle') {
+        $n = $script:noticeState
+        if ($n) {
+            $notice.Tag = $n; $noticeText.Text = $n.Text
+            $tw = $Inner - 30
+            $th = (Measure-TextHeight $n.Text $Fnt.Body (Get-Px $tw)) / $Px
+            $noticeText.SetBounds((Get-Px 15), (Get-Px 48), (Get-Px $tw), (Get-Px $th + 2))
+            $ht = 48 + $th + 16
+            if ($n.Fix) { $btnRemove.SetBounds((Get-Px 15), (Get-Px $ht - 4), (Get-Px 240), (Get-Px 44)); $btnRemove.Visible = $true; $ht += 54 } else { $btnRemove.Visible = $false }
+            Set-Box $notice $Pad $Inner $ht 24
+            $notice.Invalidate()
+        } else {
+            $half = ($Inner - 14) / 2
+            Set-Box $casePC $Pad $half 140 24
+            $script:y -= 140; Set-Box $caseCam ($Pad + $half + 14) $half 140 0
+            $casePC.Invalidate(); $caseCam.Invalidate()
+        }
+        Set-Box $btnInstall $Pad $Inner 58 20
+        Set-Box $hint $Pad $Inner 20 12
+        Set-Box $track $Pad $Inner 48 6
+        Set-Box $sep $Pad $Inner 1 26
+        Set-Box $revertText $Pad 330 44 16
+        $script:y -= 44; Set-Box $btnRevert ($Pad + $Inner - 206) 206 40 2; $script:y += 2
+    } else {
+        $bigCase.Tag = @{ Label = $(if ($v -eq 'flash') { if ($script:what -eq 'install') { 'FLASHING THE HDMI MENU' } else { 'FLASHING STOCK FIRMWARE 2.1' } } else { 'DONE: CAMERA SETUP IS BACK TO NORMAL' }) }
+        $tw = $Inner - 32
+        $th = (Measure-TextHeight $bigText.Text $Fnt.Body (Get-Px $tw)) / $Px
+        $bigText.SetBounds((Get-Px 16), (Get-Px 52), (Get-Px $tw), (Get-Px $th + 2))
+        $ht = 52 + $th + 14
+        if ($v -eq 'flash') { $bigCase.Tag.Rule = $ht; $bigStatus.SetBounds((Get-Px 16), (Get-Px ($ht + 12)), (Get-Px $tw), (Get-Px 22)); $bigStatus.Visible = $true; $ht += 46 } else { $bigStatus.Visible = $false }
+        Set-Box $track $Pad $Inner 48 24
+        Set-Box $bigCase $Pad $Inner $ht 16
+        $bigCase.Invalidate()
+        if ($v -eq 'flash') {
+            Set-Box $btnDone ($Pad + $Inner - 240) 240 40 18
+        } else {
+            Set-Box $btnClose ($Pad + $Inner - 160) 160 46 18
+            $script:y -= 46; Set-Box $btnBack ($Pad + $Inner - 160 - 12 - 150) 150 46 0
+        }
+    }
+    $track.Invalidate()
+    $form.AutoScrollMinSize = New-Object System.Drawing.Size(0, (Get-Px ($script:y + 26)))
+    $form.ClientSize = New-Object System.Drawing.Size((Get-Px $WinW), (Get-Px ($script:y + 26)))
+    # Never taller than the screen: at high scaling the window scrolls instead of losing its bottom.
+    $wa = [System.Windows.Forms.Screen]::FromControl($form).WorkingArea
+    if ($form.Height -gt $wa.Height) { $form.Height = $wa.Height; if ($form.Top -lt $wa.Top -or $form.Bottom -gt $wa.Bottom) { $form.Top = $wa.Top } }
+    $form.ResumeLayout()
+}
 
 function Show-Error($msg) { [void][System.Windows.Forms.MessageBox]::Show($msg, 'BMPCC OG HDMI Menu', 'OK', 'Error') }
 
 function Update-Status {
+    if ($script:view -ne 'idle') { return }
+    $pcRow = @('Camera Setup', '10.2 found, normal', 'ok')
+    $n = $null; $on = $true
+    $script:steps = @('todo', 'todo', 'todo'); $script:step2Sub = $null
     try {
         if (-not (Test-Path -LiteralPath $DstDll)) {
-            $status.Text = 'Blackmagic Camera Setup 10.2 was not found on this PC. Install it first.'
-            $btnInstall.Enabled = $false; $btnRevert.Enabled = $false; $btnRestore.Visible = $false; return
+            $pcRow = @('Camera Setup', 'Not found', 'bad'); $on = $false
+            $n = @{ Kind = 'bad'; Label = 'CAMERA SETUP NOT FOUND'; Text = "Install Blackmagic Camera Setup 10.2 from Blackmagic's support page (Windows lists it as 'Blackmagic Camera Utility 10.2'), then open this installer again." }
+        } else {
+            $st = Get-State
+            if ($st.Dll -eq 'unknown') {
+                $pcRow = @('Camera Setup', 'Not version 10.2', 'bad'); $on = $false
+                $n = @{ Kind = 'bad'; Label = 'NEEDS CAMERA SETUP 10.2'; Text = "A different Camera Setup version is installed. This installer works with Camera Setup 10.2 only. Install 10.2 from Blackmagic's support page, then open this installer again. Nothing was changed." }
+            } elseif ((Get-CamSetupProcess).Count) {
+                $pcRow = @('Camera Setup', 'Open: close it to continue', 'warn'); $on = $false
+                $n = @{ Kind = 'warn'; Label = 'CLOSE CAMERA SETUP'; Text = 'Blackmagic Camera Setup is open. Close it, then come back to this window.' }
+            } elseif ($st.Dll -ne 'stock') {
+                $pcRow = @('Camera Setup', 'Patch still in place', 'warn')
+                $n = @{ Kind = 'warn'; Label = 'CAMERA SETUP IS STILL PATCHED'; Fix = $true; Text = 'Last time the patch was not removed, so Camera Setup is still set up for flashing. Removing it only changes files on this PC: your camera keeps the firmware it has now. To put stock 2.1 on the camera, use Revert below.' }
+            } elseif ($st.Bin -ne 'stock') {
+                $pcRow = @('Camera Setup', 'Pocket firmware file changed', 'warn')
+                $n = @{ Kind = 'warn'; Label = 'CAMERA SETUP HAS ANOTHER FIRMWARE FILE'; Fix = $true; Text = "Camera Setup's Pocket firmware file is not Blackmagic's stock 2.1. Putting the stock file back only changes files on this PC (a copy of the other file is kept); your camera keeps the firmware it has now." }
+            } elseif ($script:cancelledNow) {
+                $n = @{ Kind = 'warn'; Label = 'NOTHING WAS FLASHED'; Text = 'Camera Setup was not seen running, so nothing was flashed. The patch was removed again; your camera was not changed.' }
+            } elseif ($script:removedNow) {
+                $n = @{ Kind = 'ok'; Label = 'PATCH REMOVED'; Text = 'Camera Setup is back to normal. Your camera was not changed.' }
+            }
         }
-        $s = Get-State
-        if ($s.Dll -eq 'unknown') {
-            $status.Text = 'A different Camera Setup version is installed. This installer needs Camera Setup 10.2.'
-            $btnInstall.Enabled = $false; $btnRevert.Enabled = $false; $btnRestore.Visible = $false; return
-        }
-        $normal = ($s.Dll -eq 'stock' -and $s.Bin -eq 'stock')
-        $status.Text = if ($normal) { 'Camera Setup 10.2 found. Ready.' } else { 'Camera Setup 10.2 found. It is still set up for a flash; "Put Camera Setup back to normal" fixes that.' }
-        $btnRestore.Visible = -not $normal
-        $btnInstall.Enabled = $true; $btnRevert.Enabled = $true
-    } catch { $status.Text = $_.Exception.Message }
+    } catch {
+        $n = @{ Kind = 'bad'; Label = 'SOMETHING WENT WRONG'; Text = $_.Exception.Message }
+    }
+    $script:noticeState = $n
+    $casePC.Tag = @{ Label = 'THIS PC'; Rows = @($pcRow, @('During a flash', 'Patch added, then removed', '')) }
+    $btnRemove.Text = if ($n -and $n.Label -like '*ANOTHER*') { 'PUT STOCK FILE BACK' } else { 'REMOVE PATCH NOW' }
+    # One dominant action per state: while a fix is offered, it carries the yellow and Install steps back.
+    Set-ButtonKind $btnInstall $(if ($n -and $n.Fix) { 'secondary' } else { 'primary' })
+    Set-ButtonOn $btnInstall $on; Set-ButtonOn $btnRevert $on
+    Set-View 'idle'
 }
 
-function Set-WaitingUi($on) {
-    $btnInstall.Visible = -not $on; $btnRevert.Visible = -not $on; $btnRestore.Visible = $false
-    $btnClose.Visible = -not $on; $btnDone.Visible = $on; $steps.Visible = $on
-}
+$DoneInstallText = "Now check the camera: connect an HDMI monitor and press MENU. The menu should fill the HDMI screen.`n`n" +
+    "If MENU shows only on the camera's screen, the flash did not finish: choose Install again.`n`n" +
+    "If the camera does not start, choose Revert camera to 2.1."
 
 $checklist = "Before you continue:`n`n" +
     "  - Battery charged and the mains power adapter plugged in`n" +
@@ -352,80 +677,117 @@ $checklist = "Before you continue:`n`n" +
     "  - Camera switched on`n`n" +
     "Flashing firmware is at your own risk. This is not made or supported by Blackmagic Design.`n`nContinue?"
 
+function Set-FlashStatus {
+    if ($script:seenRunning) {
+        $min = if ($script:openedAt) { [int][Math]::Floor(((Get-Date) - $script:openedAt).TotalMinutes) } else { 0 }
+        $bigStatus.Text = "Camera Setup is open ($min min). Flash, then close it."
+        $script:step2Sub = "you, $min of about 15 min"
+        $track.Invalidate()
+    } else {
+        $bigStatus.Text = 'Waiting for Camera Setup to open...'
+    }
+    Set-ButtonOn $btnDone $script:seenRunning
+}
+
 function Start-Flash($what) {
-    $title = if ($what -eq 'install') { 'Install HDMI menu' } else { 'Revert to stock firmware 2.1' }
+    $title = if ($what -eq 'install') { 'Install HDMI menu' } else { 'Revert camera to stock firmware 2.1' }
     if ([System.Windows.Forms.MessageBox]::Show($checklist, $title, 'OKCancel', 'Information') -ne 'OK') { return }
     try { Invoke-Prepare $what } catch { Write-Log "FAILED: $($_.Exception.Message)"; Show-Error $_.Exception.Message; Update-Status; return }
-    $target = if ($what -eq 'install') { 'the HDMI menu' } else { 'stock firmware 2.1' }
-    $steps.Text = "Camera Setup is opening with $target ready to flash.`n`n" +
-        "1. In Camera Setup, select the Pocket and click Update Now.`n" +
-        "2. Do not touch the camera, cable or PC. It takes about 15 minutes.`n" +
-        "3. At the end Camera Setup should say the update finished. 'Update Failed' means the camera did not come back with the new firmware: close Camera Setup, switch the camera off and on, and if it still does not start, run this installer again and choose 'Revert camera to stock firmware 2.1'.`n" +
-        "4. Close Camera Setup. This window then puts Camera Setup back to normal by itself.`n" +
-        "5. If the camera does not restart, switch it off and on."
-    $status.Text = 'Waiting for Camera Setup to be closed...'
-    $script:waiting = $what; $script:seenRunning = $false
-    Set-WaitingUi $true
-    try { Start-CameraSetup } catch { $status.Text = "Open Blackmagic Camera Setup from the Start menu. ($($_.Exception.Message))" }
+    $script:removedNow = $false; $script:cancelledNow = $false
+    $script:what = $what; $script:seenRunning = $false; $script:openedAt = $null
+    $script:steps = @('done', 'now', 'todo')
+    $bigText.Text = "In Camera Setup, select the Pocket and click Update Now. Leave the camera, cable and PC alone for about 15 minutes.`n`n" +
+        "At the end Camera Setup should say the update finished. If it says 'Update Failed', the camera did not come back with the new firmware: switch it off and on. If it still does not start, choose Revert camera to 2.1 here afterwards.`n`n" +
+        "Then close Camera Setup. Step 3 runs by itself."
+    Set-FlashStatus
+    Set-View 'flash'
+    try { Start-CameraSetup } catch { $bigStatus.Text = 'Open Blackmagic Camera Setup from the Start menu.'; Set-ButtonOn $btnDone $false }
     $timer.Start()
 }
 
 function Complete-Flash {
     $timer.Stop()
-    $what = $script:waiting; $script:waiting = $null
+    $what = $script:what
+    if (-not $script:seenRunning) {
+        # Camera Setup never ran, so nothing was flashed: take the patch out again and go back to the start.
+        try { Invoke-Restore } catch { Write-Log "FAILED: $($_.Exception.Message)"; Show-Error $_.Exception.Message }
+        $script:view = 'idle'; $script:what = $null; $script:cancelledNow = $true
+        Update-Status
+        return
+    }
     try {
         Invoke-Restore
-        $msg = if ($what -eq 'install') {
-            "Camera Setup is back to normal.`n`nCheck the camera: connect an HDMI monitor and press MENU. The menu should fill the HDMI screen.`n`nIf MENU still shows only on the camera, the flash did not finish: run this installer again. If the camera does not start, run this installer again and choose 'Revert camera to stock firmware 2.1'."
-        } else {
-            "Camera Setup is back to normal.`n`nCheck the camera: press MENU. The menu should show only on the camera's own screen again (stock firmware 2.1)."
-        }
-        [void][System.Windows.Forms.MessageBox]::Show($msg, 'Done', 'OK', 'Information')
     } catch {
         Write-Log "FAILED: $($_.Exception.Message)"
-        Show-Error ("Could not put Camera Setup back to normal: " + $_.Exception.Message + "`n`nRun the installer again and choose 'Put Camera Setup back to normal'.")
+        $script:view = 'idle'; $script:what = $null
+        Show-Error ("Could not remove the patch from Camera Setup: " + $_.Exception.Message + "`n`nClose Camera Setup if it is open, then use 'Remove patch now' in this window.")
+        Update-Status
+        return
     }
-    Set-WaitingUi $false
-    Update-Status
+    $script:steps = @('done', 'done', 'done')
+    $bigText.Text = if ($what -eq 'install') {
+        $DoneInstallText
+    } else {
+        "Now check the camera: press MENU. The menu should show only on the camera's own screen again. The camera is on Blackmagic's stock firmware 2.1."
+    }
+    $script:step2Sub = $null
+    Set-View 'done'
+    $form.AcceptButton = $btnClose
+    # Bring the window back in front of whatever the user was looking at.
+    $form.TopMost = $true; $form.Activate(); $form.TopMost = $false
 }
 
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 2000
 $timer.Add_Tick({
     $running = (Get-CamSetupProcess).Count -gt 0
-    if ($running) { $script:seenRunning = $true; $status.Text = 'Camera Setup is open. Flash, then close it.' }
+    if ($running) { if (-not $script:seenRunning) { $script:seenRunning = $true; $script:openedAt = Get-Date }; Set-FlashStatus }
     elseif ($script:seenRunning) { Complete-Flash }
 })
 
 $btnInstall.Add_Click({ Start-Flash 'install' })
 $btnRevert.Add_Click({ Start-Flash 'revert' })
-$btnRestore.Add_Click({
-    try { Invoke-Restore; [void][System.Windows.Forms.MessageBox]::Show('Camera Setup is back to normal.', 'Done', 'OK', 'Information') }
+$btnRemove.Add_Click({
+    try { Invoke-Restore; $script:removedNow = $true; $script:cancelledNow = $false }
     catch { Write-Log "FAILED: $($_.Exception.Message)"; Show-Error $_.Exception.Message }
     Update-Status
 })
 $btnDone.Add_Click({
-    if ((Get-CamSetupProcess).Count) { Show-Error 'Camera Setup is still open. Close it first.'; return }
+    if ((Get-CamSetupProcess).Count) { [void][System.Windows.Forms.MessageBox]::Show('Finish the flash, then close Camera Setup.', 'BMPCC OG HDMI Menu', 'OK', 'Information'); return }
     Complete-Flash
 })
+$btnBack.Add_Click({ $script:what = $null; $script:steps = @('todo', 'todo', 'todo'); $form.AcceptButton = $null; $script:view = 'idle'; Update-Status })
 $btnClose.Add_Click({ $form.Close() })
+$form.Add_Activated({ if ($script:view -eq 'idle') { Update-Status } })
 $form.Add_FormClosing({
-    param($s, $e)
-    if ($script:waiting) {
+    param($sender, $ev)
+    if ($script:view -eq 'flash') {
         if ((Get-CamSetupProcess).Count) {
-            $r = [System.Windows.Forms.MessageBox]::Show("Camera Setup is still open. If you close this window now, Camera Setup stays set up for the flash until you run the installer again and choose 'Put Camera Setup back to normal'.`n`nClose anyway?", 'BMPCC OG HDMI Menu', 'YesNo', 'Warning')
-            if ($r -ne 'Yes') { $e.Cancel = $true }
-        } else { Complete-Flash }
+            $r = [System.Windows.Forms.MessageBox]::Show("Camera Setup is still open. If you close this window now, step 3 (remove patch) does not run. Open this installer again afterwards and it offers to remove the patch.`n`nClose anyway?", 'BMPCC OG HDMI Menu', 'YesNo', 'Warning')
+            if ($r -ne 'Yes') { $ev.Cancel = $true }
+        } elseif ($script:seenRunning) { Complete-Flash; $ev.Cancel = $true }
+        else { Complete-Flash }
     }
 })
 
 Update-Status
 if ($Snapshot) {
+    if ($SnapshotView -eq 'flash') {
+        $script:what = 'install'; $script:steps = @('done', 'now', 'todo'); $script:seenRunning = $true; $script:openedAt = (Get-Date).AddMinutes(-6)
+        $bigText.Text = "In Camera Setup, select the Pocket and click Update Now. Leave the camera, cable and PC alone for about 15 minutes.`n`n" +
+            "At the end Camera Setup should say the update finished. If it says 'Update Failed', the camera did not come back with the new firmware: switch it off and on. If it still does not start, choose Revert camera to 2.1 here afterwards.`n`n" +
+            "Then close Camera Setup. Step 3 runs by itself."
+        Set-View 'flash'; Set-FlashStatus
+    } elseif ($SnapshotView -eq 'done') {
+        $script:what = 'install'; $script:steps = @('done', 'done', 'done')
+        $bigText.Text = $DoneInstallText
+        Set-View 'done'
+    }
     $form.Add_Shown({
         $form.Refresh()
         $bmp = New-Object System.Drawing.Bitmap($form.Width, $form.Height)
         $form.DrawToBitmap($bmp, (New-Object System.Drawing.Rectangle(0, 0, $form.Width, $form.Height)))
-        $bmp.Save($Snapshot); $form.Close()
+        $bmp.Save($Snapshot); $script:view = 'idle'; $form.Close()
     })
 }
 try { Write-Log "window opened (installer $Version)" } catch {}

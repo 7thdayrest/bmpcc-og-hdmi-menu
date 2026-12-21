@@ -219,7 +219,7 @@ Install Camera Setup 10.2 from Blackmagic's support page, then run this again." 
 esac
 
 ITEMS='{"Install HDMI menu", "Revert camera to stock firmware 2.1"}'
-[ "$st" = flash ] && ITEMS='{"Install HDMI menu", "Revert camera to stock firmware 2.1", "Put Camera Setup back to normal"}'
+[ "$st" = flash ] && ITEMS='{"Install HDMI menu", "Revert camera to stock firmware 2.1", "Remove patch from Camera Setup (camera not changed)"}'
 choice="$(osascript -e "choose from list $ITEMS with title $(asq "$TITLE") with prompt $(asq "For the original Blackmagic Pocket Cinema Camera (2013) only.
 Needs Blackmagic Camera Setup 10.2.
 
@@ -227,7 +227,7 @@ What do you want to do?") default items {\"Install HDMI menu\"} OK button name \
 case "$choice" in
     "Install HDMI menu") what=install; target="the HDMI menu" ;;
     "Revert camera to stock firmware 2.1") what=revert; target="stock firmware 2.1" ;;
-    "Put Camera Setup back to normal")
+    "Remove patch from Camera Setup (camera not changed)")
         out="$(as_admin restore)" && dialog "Camera Setup is back to normal." || dialog "Could not put Camera Setup back to normal:
 
 $(echo "$out" | grep FAILED | tail -1)" stop
@@ -284,5 +284,5 @@ else
 
 $(echo "$out" | grep FAILED | tail -1 | sed 's/^FAILED: //')
 
-Run this installer again and choose 'Put Camera Setup back to normal'." stop
+Run this installer again and choose 'Remove patch from Camera Setup'." stop
 fi
