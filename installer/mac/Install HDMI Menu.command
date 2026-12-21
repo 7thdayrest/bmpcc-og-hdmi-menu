@@ -26,6 +26,7 @@ COPY="$DATA/Blackmagic Camera Setup (HDMI Menu).app"
 STOCK="$DATA/stock"
 OTHER="$DATA/other"
 LOG="$DATA/installer.log"
+LAST="$DATA/last-flash.txt"   # "install|revert YYYY-MM-DD", same format as the Windows installer
 
 STOCK_PLUG="a56a7adbe670bec8e17feb0c70c677678eafa48912ad6b2160f446dfad78217a"   # Camera Setup 10.2 (Mac)
 PATCHED_PLUG="394aca8cb6709a5227b9c95468f787eb24770d59a5fb717f2960d05c6d5b4269" # patch v2, before ad-hoc signing
@@ -183,7 +184,7 @@ if [ "$1" = "--root" ]; then
     shift
     case "$1" in
         prepare) do_prepare "$2" ;;
-        restore) do_restore ;;
+        restore) do_restore && case "$2" in install|revert) echo "$2 $(date +%Y-%m-%d)" > "$LAST"; log "last flash: $2" ;; esac ;;
         state)   state ;;
         *) die "unknown step $1" ;;
     esac
@@ -202,6 +203,13 @@ dialog() { # text [icon] -> OK only
 }
 confirm() { # text -> 0 if Continue
     osascript -e "button returned of (display dialog $(asq "$1") with title $(asq "$TITLE") buttons {\"Cancel\", \"Continue\"} default button \"Continue\" with icon caution)" 2>/dev/null | grep -q Continue
+}
+last_flash_text() { # what this Mac last flashed (it cannot see the camera itself)
+    local w d name shown
+    [ -f "$LAST" ] && read -r w d < "$LAST" || { echo "none yet"; return; }
+    case "$w" in install) name="HDMI menu" ;; revert) name="stock firmware 2.1" ;; *) echo "none yet"; return ;; esac
+    shown="$(date -j -f %Y-%m-%d "$d" "+%-d %b %Y" 2>/dev/null)" || shown="$d"
+    echo "$name, $shown"
 }
 as_admin() { # runs this script's --root step with the macOS password prompt; prints its output
     local cmd; cmd="/bin/bash $(shq "$HERE/$(basename "$0")") --root $*"
@@ -222,6 +230,8 @@ ITEMS='{"Install HDMI menu", "Revert camera to stock firmware 2.1"}'
 [ "$st" = flash ] && ITEMS='{"Install HDMI menu", "Revert camera to stock firmware 2.1", "Remove patch from Camera Setup (camera not changed)"}'
 choice="$(osascript -e "choose from list $ITEMS with title $(asq "$TITLE") with prompt $(asq "For the original Blackmagic Pocket Cinema Camera (2013) only.
 Needs Blackmagic Camera Setup 10.2.
+
+Last flash from this Mac: $(last_flash_text)
 
 What do you want to do?") default items {\"Install HDMI menu\"} OK button name \"Continue\"" 2>/dev/null)"
 case "$choice" in
@@ -266,7 +276,7 @@ then quit it after the flash." caution
 # open -W can return early if the app hands off; wait until it is really gone.
 while app_running; do sleep 2; done
 
-out="$(as_admin restore)"
+out="$(as_admin restore $what)"
 if echo "$out" | grep -q RESTORED; then
     if [ "$what" = install ]; then
         dialog "Camera Setup is back to normal.

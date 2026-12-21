@@ -61,6 +61,7 @@ $BakDll     = Join-Path $StockDir 'LegacyCameraPlugin.dll'
 $BakBin     = Join-Path $StockDir 'data-bd73.bin'
 $OtherDir   = Join-Path $DataDir 'other'
 $LogFile    = Join-Path $DataDir 'installer.log'
+$LastFile   = Join-Path $DataDir 'last-flash.txt'   # "install|revert yyyy-MM-dd", same format as the Mac installer
 
 # ---------------------------------------------------------------- helpers
 function Write-Log($m) {
@@ -235,6 +236,21 @@ function Start-CameraSetup {
     # Through Explorer, so Camera Setup runs as the normal user, not as administrator.
     Start-Process -FilePath "$env:WINDIR\explorer.exe" -ArgumentList "`"$CamExe`""
     Write-Log 'Camera Setup started'
+}
+
+# What this PC last flashed (it cannot see the camera itself, so this is only a record of this installer's runs).
+function Save-LastFlash($what) {
+    try { Set-Content -LiteralPath $LastFile -Value ('{0} {1}' -f $what, (Get-Date -Format 'yyyy-MM-dd')) -Encoding ASCII; Write-Log "last flash: $what" }
+    catch { Write-Log "could not save last flash: $($_.Exception.Message)" }
+}
+function Get-LastFlashText {
+    try {
+        if (-not (Test-Path -LiteralPath $LastFile)) { return 'None yet' }
+        $w, $d = ((Get-Content -LiteralPath $LastFile -TotalCount 1) -split ' ', 2)
+        $name = switch ($w) { 'install' { 'HDMI menu' } 'revert' { 'Stock firmware 2.1' } default { return 'None yet' } }
+        $date = [datetime]::ParseExact($d.Trim(), 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+        "$name, " + $date.ToString('d MMM yyyy', [Globalization.CultureInfo]::InvariantCulture)
+    } catch { 'None yet' }
 }
 
 # ---------------------------------------------------------------- command-line mode (tests)
@@ -445,7 +461,6 @@ $casePaint = {
 }
 $casePC = New-Box $casePaint; $casePC.BackColor = $Col.Case
 $caseCam = New-Box $casePaint; $caseCam.BackColor = $Col.Case
-$caseCam.Tag = @{ Label = 'CAMERA'; Rows = @(@('Install gives', 'HDMI menu (stock 2.1 + menu)', ''), @('Revert gives', "Blackmagic's stock firmware 2.1", '')) }
 
 $btnInstall = New-UiButton 'INSTALL HDMI MENU' 'primary'
 $btnRevert = New-UiButton 'Revert camera to 2.1' 'secondary'
@@ -554,8 +569,8 @@ function Set-View($v) {
             $notice.Invalidate()
         } else {
             $half = ($Inner - 14) / 2
-            Set-Box $casePC $Pad $half 140 24
-            $script:y -= 140; Set-Box $caseCam ($Pad + $half + 14) $half 140 0
+            Set-Box $casePC $Pad $half 182 24
+            $script:y -= 182; Set-Box $caseCam ($Pad + $half + 14) $half 182 0
             $casePC.Invalidate(); $caseCam.Invalidate()
         }
         Set-Box $btnInstall $Pad $Inner 58 20
@@ -626,6 +641,7 @@ function Update-Status {
     }
     $script:noticeState = $n
     $casePC.Tag = @{ Label = 'THIS PC'; Rows = @($pcRow, @('During a flash', 'Patch added, then removed', '')) }
+    $caseCam.Tag = @{ Label = 'CAMERA'; Rows = @(@('Install gives', 'HDMI menu (stock 2.1 + menu)', ''), @('Revert gives', "Blackmagic's stock firmware 2.1", ''), @('Last flash from this PC', (Get-LastFlashText), '')) }
     $btnRemove.Text = if ($n -and $n.Label -like '*ANOTHER*') { 'PUT STOCK FILE BACK' } else { 'REMOVE PATCH NOW' }
     # One dominant action per state: while a fix is offered, it carries the yellow and Install steps back.
     Set-ButtonKind $btnInstall $(if ($n -and $n.Fix) { 'secondary' } else { 'primary' })
@@ -691,6 +707,7 @@ function Complete-Flash {
         Update-Status
         return
     }
+    Save-LastFlash $what
     $script:steps = @('done', 'done', 'done')
     $bigText.Text = if ($what -eq 'install') {
         $DoneInstallText
