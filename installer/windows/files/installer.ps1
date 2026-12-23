@@ -668,7 +668,8 @@ $DoneInstallText = "Now check the camera: connect an HDMI monitor and press MENU
     "If the camera does not start, choose Revert camera to 2.1."
 
 $checklist = "Before you continue:`n`n" +
-    "  - Battery charged and the mains power adapter plugged in`n" +
+    "  - Battery charged, and the camera plugged into mains or another constant external power source.`n" +
+    "    If power is lost during the flash, you risk bricking the camera.`n" +
     "  - SD card out of the camera`n" +
     "  - USB cable straight to the PC (on a desktop, a port on the back; no hub)`n" +
     "  - Camera switched on`n`n" +

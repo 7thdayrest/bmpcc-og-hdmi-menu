@@ -247,7 +247,8 @@ esac
 
 confirm "Before you continue:
 
-- Battery charged and the mains power adapter plugged in
+- Battery charged, and the camera plugged into mains or another constant external power source.
+  If power is lost during the flash, you risk bricking the camera.
 - SD card out of the camera
 - USB cable straight to the Mac (no hub)
 - Camera switched on

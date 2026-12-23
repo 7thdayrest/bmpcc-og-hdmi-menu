@@ -31,11 +31,11 @@ the user's PC from their own Camera Setup files (never downloaded), and the same
   the camera reports the stock version number and unpatched Camera Setup would say "up to date"; (2) the user
   flashes the camera in Camera Setup (Update Now, about 15 minutes); (3) when Camera Setup closes, the installer
   removes the patch and puts Camera Setup's stock files back.
-- Before a flash: battery charged, mains adapter in, SD card out, USB cable straight to the PC (no hub), camera on.
+- Before a flash: battery charged, mains or other constant external power in (power loss mid-flash can brick it), SD card out, USB cable straight to the PC (no hub), camera on.
 - If step 3 was skipped (installer window closed early, PC restart), Camera Setup stays patched. Removing the patch
   only changes files on the PC; the camera keeps the firmware it has. Only a Revert flash puts stock 2.1 on it.
-- With updater patch v2, Camera Setup reports success after a good flash and "Update Failed" when the camera did
-  not come back with the new firmware (v2 not yet confirmed on a real flash).
+- With updater patch v3, Camera Setup reports success after a completely written flash and "Update Failed" only
+  when the USB transfer fails (v3 confirmed on real Install and Revert flashes, 2026-12-23).
 
 ## Capabilities and Constraints
 - One PowerShell script, WinForms + System.Drawing only; no extra files, downloads or installers. Self-elevates

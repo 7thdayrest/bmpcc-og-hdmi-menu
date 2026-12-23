@@ -69,8 +69,8 @@ status overlay, never the menu. With this mod:
 **Test status:** firmware tested on one camera (the author's BMPCC OG), Windows 11, Camera Setup 10.2.
 Menu shows on HDMI, large, with no visible pixelation. Longer testing is ongoing.
 Installers (v1.1): every install, revert and clean-up step was checked on copies of Camera Setup's files.
-The updater patch in v1.1 (success message after a good flash instead of "Update Failed") is not yet
-confirmed on a real flash.
+The updater patch in v1.1 (success message after a good flash instead of "Update Failed") was confirmed
+on real flashes, both Install and Revert. The HDMI menu was checked on two external monitors.
 The Mac installer could not be run on a Mac: please report how it goes on the
 [Issues page](https://github.com/7thdayrest/bmpcc-og-hdmi-menu/issues).
 
@@ -246,8 +246,8 @@ Camera Setup does not check whether the camera starts after a flash, so a succes
 was written. Check the camera yourself: after Install, MENU shows on HDMI; after Revert, only on the camera.
 
 Earlier updater patches (v1.0 manual install, patched updater hash `c6f1248d...`, and an unreleased test
-version) made Camera Setup say "Update Failed" even when the flash worked. The current patch is not yet
-confirmed on a real flash: until it is, trust the camera over the message.
+version) made Camera Setup say "Update Failed" even when the flash worked. The current patch was confirmed on
+real flashes (Install and Revert both said "Update Complete!").
 
 ## If the camera does not start
 If the camera's screen stays dark after a flash:

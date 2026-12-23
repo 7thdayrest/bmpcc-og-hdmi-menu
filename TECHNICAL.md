@@ -90,7 +90,8 @@ Patch v3 (current; 2 bytes in 2 places, `firmwareIsCurrent` stays stock):
   `firmwareIsCurrent` directly in `onDeviceReady`; on a real flash (menu build -> stock 2.1) it said "Update
   Failed" although the camera then started stock 2.1. So Camera Setup cannot tell from here whether the new
   firmware starts: check the camera.
-- **Not yet confirmed on a real flash.** Until it is, the camera (MENU on HDMI) is the proof, not the message.
+- **Confirmed on real flashes (2026-12-23):** Revert (menu build -> stock 2.1) and Install (stock -> menu build)
+  both ended with "Update Complete!", and the camera came back with the expected firmware each time.
 
 Patch v1 (v1.0 manual install, output `c6f1248d...3ebfe`): the first 6 bytes of `firmwareIsCurrent` (VA
 `0x180009060`, file `0x8460`) -> `xor eax,eax; ret; nop; nop; nop`. It offered the update, but the check after the
