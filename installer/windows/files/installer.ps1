@@ -333,9 +333,10 @@ $WinW = 620; $Pad = 28; $Inner = $WinW - 2 * $Pad
 function Set-DoubleBuffer($c) {
     [System.Windows.Forms.Control].GetProperty('DoubleBuffered', [Reflection.BindingFlags]'NonPublic,Instance').SetValue($c, $true, $null)
 }
-function Measure-TextHeight($text, $font, [int]$width) {
-    $flags = [System.Windows.Forms.TextFormatFlags]'WordBreak,NoPadding'
-    [System.Windows.Forms.TextRenderer]::MeasureText($text, $font, (New-Object System.Drawing.Size($width, 0)), $flags).Height
+# Height a label needs for its text at this width. Asks the label itself: TextRenderer.MeasureText
+# with other flags came out about one line short, which cut off the last line of the done text.
+function Measure-LabelHeight($label, [int]$width) {
+    $label.GetPreferredSize((New-Object System.Drawing.Size($width, 0))).Height
 }
 
 # ---- drawing
@@ -575,7 +576,7 @@ function Set-View($v) {
         if ($n) {
             $notice.Tag = $n; $noticeText.Text = $n.Text
             $tw = $Inner - 30
-            $th = (Measure-TextHeight $n.Text $Fnt.Body (Get-Px $tw)) / $Px
+            $th = (Measure-LabelHeight $noticeText (Get-Px $tw)) / $Px
             $noticeText.SetBounds((Get-Px 15), (Get-Px 48), (Get-Px $tw), (Get-Px $th + 2))
             $ht = 48 + $th + 16
             if ($n.Fix) { $btnRemove.SetBounds((Get-Px 15), (Get-Px $ht - 4), (Get-Px 240), (Get-Px 44)); $btnRemove.Visible = $true; $ht += 54 } else { $btnRemove.Visible = $false }
@@ -596,7 +597,7 @@ function Set-View($v) {
     } else {
         $bigCase.Tag = @{ Label = $(if ($v -eq 'flash') { if ($script:what -eq 'install') { 'FLASHING THE HDMI MENU' } else { 'FLASHING STOCK FIRMWARE 2.1' } } else { 'DONE: CAMERA SETUP IS BACK TO NORMAL' }) }
         $tw = $Inner - 32
-        $th = (Measure-TextHeight $bigText.Text $Fnt.Body (Get-Px $tw)) / $Px
+        $th = (Measure-LabelHeight $bigText (Get-Px $tw)) / $Px
         $bigText.SetBounds((Get-Px 16), (Get-Px 52), (Get-Px $tw), (Get-Px $th + 2))
         $ht = 52 + $th + 14
         if ($v -eq 'flash') { $bigCase.Tag.Rule = $ht; $bigStatus.SetBounds((Get-Px 16), (Get-Px ($ht + 12)), (Get-Px $tw), (Get-Px 22)); $bigStatus.Visible = $true; $ht += 46 } else { $bigStatus.Visible = $false }
