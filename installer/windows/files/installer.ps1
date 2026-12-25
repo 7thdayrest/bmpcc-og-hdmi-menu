@@ -1,5 +1,5 @@
 # BMPCC OG HDMI Menu - Windows installer.
-# Started by "Install HDMI Menu.bat". Shows a window with two choices:
+# Started by "Install HDMI Menu.exe" or "Install HDMI Menu.bat" (both do the same). Shows a window with two choices:
 #   Install HDMI menu                     -> flash the mod firmware
 #   Revert camera to stock firmware 2.1   -> flash Blackmagic's stock firmware back
 # For either choice it prepares Blackmagic Camera Setup 10.2 (patched updater + chosen firmware), opens it for the

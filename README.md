@@ -123,8 +123,9 @@ to the computer (on a desktop PC, a port on the back; no hub). Camera switched o
 
 **Windows**
 1. Download **BMPCC-HDMI-Menu-Windows.zip**, right-click it and choose **Extract All**.
-2. In the extracted folder, double-click **Install HDMI Menu**. If Windows says "Windows protected your PC",
-   click **More info > Run anyway**. Click **Yes** when Windows asks for permission.
+2. In the extracted folder, double-click **Install HDMI Menu.exe**. If Windows says "Windows protected your PC",
+   click **More info > Run anyway**. Click **Yes** when Windows asks for permission. If your antivirus blocks the
+   .exe, double-click **Install HDMI Menu.bat** instead (it does the same thing).
 3. Click **Install HDMI menu**, read the checklist, click **OK**.
 4. Camera Setup opens. Select the Pocket and click **Update Now**. Do not touch anything for about 15 minutes.
 5. **At the end Camera Setup should say the update finished.** If it says **"Update Failed"**, the firmware was

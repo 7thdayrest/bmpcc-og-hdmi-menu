@@ -136,7 +136,9 @@ if neither has it, the installer asks you to reinstall Camera Setup 10.2.
 
 Test switches: `installer.ps1 -NoGui -NoLaunch -Action install|revert|restore -CamDir <dir> -DataDir <dir>`;
 Mac: `HM_ROOT=<dir> HM_NO_CODESIGN=1 bash "Install HDMI Menu.command" --root prepare install|prepare revert|restore|state`.
-Release zips: `python tools/make_release.py` -> `dist/`.
+Release zips: `python tools/make_release.py` -> `dist/`. `Install HDMI Menu.exe` is a committed 5 KB launcher that
+does what the .bat does; rebuild it with `tools/build_launcher.ps1` (Windows' built-in C# compiler) only when
+`installer/windows/launcher/Launcher.cs` changes, so the zips stay reproducible.
 
 ## Rebuild the firmware yourself
 Needs Python 3 and Camera Setup 10.2 installed. From the repo folder:

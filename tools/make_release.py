@@ -1,5 +1,5 @@
 """Build the two download zips for a GitHub release:
-    dist/BMPCC-HDMI-Menu-Windows.zip   Install HDMI Menu.bat + files/installer.ps1 + files/bd73_21_HDMIMENU.bin
+    dist/BMPCC-HDMI-Menu-Windows.zip   Install HDMI Menu.exe + .bat + files/installer.ps1 + files/bd73_21_HDMIMENU.bin
     dist/BMPCC-HDMI-Menu-Mac.zip       Install HDMI Menu.command (executable) + files/bd73_21_HDMIMENU.bin
 Usage: python tools/make_release.py
 """
@@ -33,6 +33,7 @@ def main():
     win = os.path.join(DIST, "BMPCC-HDMI-Menu-Windows.zip")
     with zipfile.ZipFile(win, "w") as z:
         d = "BMPCC-HDMI-Menu-Windows/"
+        add(z, os.path.join(ROOT, "installer", "windows", "Install HDMI Menu.exe"), d + "Install HDMI Menu.exe", 0o755)
         add(z, os.path.join(ROOT, "installer", "windows", "Install HDMI Menu.bat"), d + "Install HDMI Menu.bat", crlf=True)
         add(z, os.path.join(ROOT, "installer", "windows", "files", "installer.ps1"), d + "files/installer.ps1", crlf=True)
         add(z, os.path.join(ROOT, "installer", "windows", "READ ME.txt"), d + "READ ME.txt", crlf=True)

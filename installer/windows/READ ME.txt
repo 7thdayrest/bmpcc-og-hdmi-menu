@@ -6,8 +6,10 @@ Full guide: https://7thdayrest.github.io/bmpcc-og-hdmi-menu/
 You need: Blackmagic Camera Setup 10.2 installed, the camera's mains adapter, a USB cable.
 
 1. Unzip this whole folder (right-click the zip > Extract All).
-2. Double-click "Install HDMI Menu". If Windows says "Windows protected your PC",
+2. Double-click "Install HDMI Menu.exe". If Windows says "Windows protected your PC",
    click "More info" > "Run anyway". Click Yes when Windows asks for permission.
+   If your antivirus blocks the .exe, double-click "Install HDMI Menu.bat" instead
+   (it does the same thing).
 3. Choose "Install HDMI menu" (or "Revert camera to stock firmware 2.1" to undo).
 4. Camera Setup opens. Select the Pocket, click Update Now, wait about 15 minutes.
    At the end Camera Setup should say the update finished. If it says "Update Failed",
